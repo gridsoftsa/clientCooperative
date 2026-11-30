@@ -66,7 +66,7 @@ export interface TemplateConfigSchema {
     title?: string
     fields: TemplateConfigField[]
     /** Layout alternativo: tabla de desglose de costos (aves-ponedoras, cultivo-ciclo-corto) */
-    layout?: 'avesCostBreakdownTable' | 'cultivoCicloCortoCostBreakdownTable' | 'cultivoPermanenteFinagroTable' | 'cultivoPermanenteReferencia' | 'auxiliaryDocumentsChecklist' | 'documentationInsurabilityDocumentsChecklist'
+    layout?: 'avesCostBreakdownTable' | 'cultivoCicloCortoCostBreakdownTable' | 'cultivoPermanenteFinagroTable' | 'cultivoPermanenteReferencia' | 'auxiliaryDocumentsChecklist' | 'documentationInsurabilityDocumentsChecklist' | 'creditDecisionDocuments'
     /**
      * Si true, en radicación los campos de esta sección no se marcan solo lectura aunque vengan de la plantilla
      * (el deudor puede ajustarlos en radicación mientras no se use esta bandera en esa sección).
@@ -510,6 +510,18 @@ const schemaDocumentationFngDocuments: TemplateConfigSchema = {
   ],
 }
 
+const schemaCreditDecisionDocuments: TemplateConfigSchema = {
+  template_key: 'credit-decision-documents',
+  sections: [
+    {
+      key: 'credit_decision_documents',
+      title: 'Decisiones que se archivan',
+      layout: 'creditDecisionDocuments',
+      fields: [],
+    },
+  ],
+}
+
 const schemaCreditDirectorApproverDocuments: TemplateConfigSchema = {
   template_key: 'credit-director-approver-documents',
   sections: [
@@ -539,6 +551,7 @@ const TEMPLATE_CONFIG_SCHEMAS: Record<string, TemplateConfigSchema> = {
   'transporte-pasajeros': schemaTransportePasajeros,
   ing: schemaIngAnalisisScore,
   'auxiliary-documents': schemaAuxiliaryDocuments,
+  'credit-decision-documents': schemaCreditDecisionDocuments,
   'documentation-insurability-documents': schemaDocumentationInsurabilityDocuments,
   'documentation-fng-documents': schemaDocumentationFngDocuments,
   'credit-director-approver-documents': schemaCreditDirectorApproverDocuments,
@@ -595,6 +608,8 @@ export function getConfigFieldKeys(templateKey: string): string[] {
       keys.push('plantas_x_ha', 'anio_inicio_produccion', 'duracion_meses', 'descripcion')
     } else if (section.layout === 'auxiliaryDocumentsChecklist') {
       keys.push('itemsByActivity')
+    } else if (section.layout === 'creditDecisionDocuments') {
+      keys.push('items')
     } else if (section.layout === 'documentationInsurabilityDocumentsChecklist') {
       keys.push('items')
     } else if (section.excludeFromRadicacionReadonly) {

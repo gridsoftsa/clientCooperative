@@ -8,6 +8,8 @@ export interface DocumentationInsurabilityChecklistItem {
   required: boolean
   /** FNG (`documentation-fng-documents`): when true, row is for documentation review only. */
   documentation_review_upload?: boolean
+  /** TRD document type from the asociado’s configured table. */
+  docDocumentTypeId?: number | null
 }
 
 /**

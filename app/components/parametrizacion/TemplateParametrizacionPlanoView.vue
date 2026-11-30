@@ -103,6 +103,7 @@ const templateLabels: Record<string, string> = {
   'job-position': 'Cargo',
   'credit-destination': 'Destino del crédito',
   'auxiliary-documents': 'Documentos módulo auxiliar (por actividad económica)',
+  'credit-decision-documents': 'Decisiones que se archivan',
   'documentation-insurability-documents': 'Asegurabilidad (revisión documental)',
   'documentation-fng-documents': 'FNG — documentos (asesor y revisión documental)',
   'insurability-status': 'Estado asegurabilidad',

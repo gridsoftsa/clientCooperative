@@ -224,7 +224,7 @@ function addRadicacionCatalogOption() {
   if (!Array.isArray(editedData.value.options)) {
     editedData.value.options = []
   }
-  (editedData.value.options as Array<{ value: string; label: string }>).push({ value: '', label: '' })
+  (editedData.value.options as Array<{ value: string, label: string }>).push({ value: '', label: '' })
 }
 
 function removeRadicacionCatalogOption(idx: number) {
@@ -439,6 +439,20 @@ function onAuxiliaryDocumentsChecklistField(payload: { key: string, value: unkno
             {{ section.title }}
           </h5>
           <SettingsAuxiliaryDocumentsChecklistConfig
+            :edited-data="editedData"
+            :editing="editing"
+            :can-edit="canEdit"
+            @update:field="onAuxiliaryDocumentsChecklistField"
+          />
+        </div>
+        <div
+          v-else-if="section.layout === 'creditDecisionDocuments'"
+          class="space-y-3"
+        >
+          <h5 v-if="section.title" class="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            {{ section.title }}
+          </h5>
+          <SettingsCreditDecisionDocumentsConfig
             :edited-data="editedData"
             :editing="editing"
             :can-edit="canEdit"

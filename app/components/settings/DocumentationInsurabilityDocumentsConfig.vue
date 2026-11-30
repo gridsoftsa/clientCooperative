@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { generateAuxiliaryChecklistItemKey } from '~/constants/auxiliary-documents-checklist'
 import type { DocumentationInsurabilityChecklistItem } from '~/constants/documentation-insurability-checklist'
+import type { CatalogTreeSeries } from '~/types/archival-trd'
+import type { TalentTrdSeries } from '~/types/talent-party'
 
 const props = withDefaults(
   defineProps<{
@@ -107,6 +109,80 @@ function removeRowAtGlobalIndex(globalIndex: number): void {
   patchItems(items().filter((_, i) => i !== globalIndex))
 }
 
+const { hasModule } = usePermissions()
+const showApplicantTrdAssignment = computed(() => hasModule('gestion_documental'))
+const talentApi = useTalentPartyApi()
+const applicantTrdLabel = ref('')
+const applicantTrdReady = ref(false)
+const applicantTrdSeries = ref<TalentTrdSeries[]>([])
+const loadingApplicantTrd = ref(true)
+
+async function loadApplicantTrdCatalog(): Promise<void> {
+  if (!showApplicantTrdAssignment.value) {
+    loadingApplicantTrd.value = false
+    return
+  }
+  loadingApplicantTrd.value = true
+  try {
+    const settings = await talentApi.settings()
+    const tableId = settings.data.applicant_trd_table_id
+    applicantTrdLabel.value = settings.data.applicant_trd?.label ?? ''
+    const allowedSubseries = new Set(settings.data.applicant_doc_subseries_ids ?? [])
+    if (tableId == null || tableId < 1) {
+      applicantTrdReady.value = false
+      applicantTrdSeries.value = []
+      return
+    }
+    const tree = await talentApi.trdSubseries(tableId)
+    applicantTrdSeries.value = (tree.data ?? [])
+      .map(series => ({
+        ...series,
+        subseries: (series.subseries ?? []).filter(subseries => allowedSubseries.size === 0 || allowedSubseries.has(subseries.id)),
+      }))
+      .filter(series => series.subseries.length > 0)
+    applicantTrdReady.value = applicantTrdSeries.value.length > 0
+  } catch {
+    applicantTrdReady.value = false
+    applicantTrdSeries.value = []
+    applicantTrdLabel.value = ''
+  } finally {
+    loadingApplicantTrd.value = false
+  }
+}
+
+const applicantTrdCatalogTree = computed((): CatalogTreeSeries[] =>
+  applicantTrdSeries.value.map(series => ({
+    id: series.id,
+    code: series.code,
+    name: series.name,
+    is_active: true,
+    subseries: series.subseries.map(subseries => ({
+      id: subseries.id,
+      doc_series_id: series.id,
+      code: subseries.code,
+      name: subseries.name,
+      is_active: true,
+      document_types: subseries.document_types.map(type => ({
+        id: type.id,
+        doc_subseries_id: subseries.id,
+        code: type.code,
+        name: type.name,
+        is_active: true,
+      })),
+    })),
+  })),
+) as CatalogTreeSeries[]
+
+function setRowDocumentType(globalIndex: number, typeId: number | null): void {
+  updateRowAtGlobalIndex(globalIndex, {
+    docDocumentTypeId: typeId != null && typeId > 0 ? typeId : null,
+  })
+}
+
+onMounted(() => {
+  void loadApplicantTrdCatalog()
+})
+
 const tableColspan = computed(() => {
   let n = 2
   if (props.fngChecklistGroupedUi) {
@@ -123,6 +199,15 @@ const tableColspan = computed(() => {
   <div class="space-y-3">
     <p class="text-sm text-muted-foreground">
       {{ resolvedHelpParagraph }}
+      <template v-if="showApplicantTrdAssignment && applicantTrdLabel">
+        Serie, subserie y tipo se toman de la TRD de asociados ({{ applicantTrdLabel }}) y solo se aplican si el módulo Gestión documental está activo. Si una fila no tiene tipo, el archivo se guarda igual que hoy.
+      </template>
+    </p>
+    <p
+      v-if="showApplicantTrdAssignment && !loadingApplicantTrd && !applicantTrdReady"
+      class="text-sm text-amber-700 dark:text-amber-400"
+    >
+      Gestión documental está activa, pero no hay TRD de asociados configurada (o sin subseries).
     </p>
 
     <template v-if="fngChecklistGroupedUi">
@@ -167,6 +252,15 @@ const tableColspan = computed(() => {
                       class="h-9 text-sm"
                       :disabled="!editing || !canEdit"
                       @update:model-value="updateRowAtGlobalIndex(globalIndex, { label: String($event ?? '') })"
+                    />
+                    <ArchivalTrdCascadePicker
+                      v-if="showApplicantTrdAssignment"
+                      class="mt-1.5"
+                      :model-value="row.docDocumentTypeId ?? null"
+                      inline
+                      :catalog-tree="applicantTrdCatalogTree"
+                      :disabled="!editing || !canEdit || !applicantTrdReady"
+                      @update:model-value="setRowDocumentType(globalIndex, $event)"
                     />
                   </td>
                   <td class="px-2 py-2 text-center align-middle">
@@ -259,6 +353,15 @@ const tableColspan = computed(() => {
                       :disabled="!editing || !canEdit"
                       @update:model-value="updateRowAtGlobalIndex(globalIndex, { label: String($event ?? '') })"
                     />
+                    <ArchivalTrdCascadePicker
+                      v-if="showApplicantTrdAssignment"
+                      class="mt-1.5"
+                      :model-value="row.docDocumentTypeId ?? null"
+                      inline
+                      :catalog-tree="applicantTrdCatalogTree"
+                      :disabled="!editing || !canEdit || !applicantTrdReady"
+                      @update:model-value="setRowDocumentType(globalIndex, $event)"
+                    />
                   </td>
                   <td class="px-2 py-2 text-center align-middle">
                     <Checkbox
@@ -339,6 +442,15 @@ const tableColspan = computed(() => {
                   class="h-9 text-sm"
                   :disabled="!editing || !canEdit"
                   @update:model-value="updateRowAtGlobalIndex(globalIndex, { label: String($event ?? '') })"
+                />
+                <ArchivalTrdCascadePicker
+                  v-if="showApplicantTrdAssignment"
+                  class="mt-1.5"
+                  :model-value="row.docDocumentTypeId ?? null"
+                  inline
+                  :catalog-tree="applicantTrdCatalogTree"
+                  :disabled="!editing || !canEdit || !applicantTrdReady"
+                  @update:model-value="setRowDocumentType(globalIndex, $event)"
                 />
               </td>
               <td class="px-2 py-2 text-center align-middle">

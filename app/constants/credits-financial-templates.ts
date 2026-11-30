@@ -138,6 +138,7 @@ export const sectorsConfig: SectorConfig[] = [
       { value: 'credit-director-approver-documents', label: 'Documentos del ente aprobador (director de crédito)' },
       { value: 'excepciones', label: 'Excepciones' },
       { value: 'auxiliary-documents', label: 'Documentos (módulo auxiliar)' },
+      { value: 'credit-decision-documents', label: 'Decisiones que se archivan' },
       { value: 'documentation-insurability-documents', label: 'Asegurabilidad (revisión documental)' },
       { value: 'documentation-fng-documents', label: 'FNG — documentos (asesor y revisión documental)' },
       { value: 'insurability-status', label: 'Estado asegurabilidad' },
