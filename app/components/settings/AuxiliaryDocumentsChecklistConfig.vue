@@ -25,8 +25,8 @@ const {
   fetchOptions: fetchActivityCatalog,
 } = useTemplateFlatCatalogOptions('actividad-economica', [])
 
-const { hasModule } = usePermissions()
-const showApplicantTrdAssignment = computed(() => hasModule('gestion_documental'))
+const { canConfigureApplicantTrd } = usePermissions()
+const showApplicantTrdAssignment = computed(() => canConfigureApplicantTrd())
 const talentApi = useTalentPartyApi()
 const applicantTrdLabel = ref('')
 const applicantTrdReady = ref(false)
@@ -363,6 +363,9 @@ function removeRow(activity: string, index: number): void {
       «Tipo de actividad económica» en parametrización). Al guardar ese catálogo, las secciones aquí se crean o eliminan
       en el servidor para coincidir con los tipos definidos. Marque obligatorio según política interna. La columna Maestro
       indica documentos que se guardan en la carpeta «Documentos maestros» del asociado y se reutilizan en radicaciones de crédito posteriores.
+      <template v-if="!showApplicantTrdAssignment">
+        Gestión documental no está activa: no hay que asignar serie, subserie ni tipo documental.
+      </template>
     </p>
 
     <p

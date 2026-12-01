@@ -19,5 +19,6 @@ export interface AuthUser {
   roles?: string[]
   permissions?: string[]
   enabled_modules?: Array<'creditos' | 'gestion_documental'>
+  product_modules_in_use?: Array<'creditos' | 'gestion_documental'>
   admin_application_domains?: string[]
 }

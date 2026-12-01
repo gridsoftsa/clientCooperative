@@ -16,8 +16,8 @@ const emit = defineEmits<{
   'update:field': [payload: { key: string, value: unknown }]
 }>()
 
-const { hasModule } = usePermissions()
-const showApplicantTrdAssignment = computed(() => hasModule('gestion_documental'))
+const { canConfigureApplicantTrd } = usePermissions()
+const showApplicantTrdAssignment = computed(() => canConfigureApplicantTrd())
 const talentApi = useTalentPartyApi()
 const applicantTrdLabel = ref('')
 const applicantTrdReady = ref(false)
@@ -122,10 +122,16 @@ onMounted(() => {
 <template>
   <div class="space-y-3">
     <p class="text-sm text-muted-foreground">
-      Cada decisión aprobada se guarda como PDF en el expediente del asociado, en la carpeta Aprobación, solo si el módulo Gestión documental está activo en algún rol.
-      El rechazo solo se archiva cuando lo decide el director de crédito.
-      <template v-if="showApplicantTrdAssignment && applicantTrdLabel">
-        Serie, subserie y tipo se toman de la TRD de asociados ({{ applicantTrdLabel }}).
+      <template v-if="showApplicantTrdAssignment">
+        Cada decisión aprobada se guarda como PDF en el expediente del asociado, en la carpeta Aprobación.
+        El rechazo solo se archiva cuando lo decide el director de crédito.
+        La serie, subserie y tipo no son obligatorios: si una fila queda vacía, el PDF no se clasifica en la TRD.
+        <template v-if="applicantTrdLabel">
+          Los tipos se toman de la TRD de asociados ({{ applicantTrdLabel }}).
+        </template>
+      </template>
+      <template v-else>
+        Gestión documental no está activa: no hay que configurar serie, subserie ni tipo. Estas decisiones no se archivan en el expediente.
       </template>
     </p>
     <p

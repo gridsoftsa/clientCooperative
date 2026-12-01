@@ -41,6 +41,23 @@ export function usePermissions() {
     return modules.every(module => hasModule(module))
   }
 
+  function isProductModuleInUse(module: 'creditos' | 'gestion_documental'): boolean {
+    if (import.meta.server || !user.value) {
+      return false
+    }
+
+    const inUse = user.value.product_modules_in_use
+    if (!inUse) {
+      return hasModule(module)
+    }
+
+    return inUse.includes(module)
+  }
+
+  function canConfigureApplicantTrd(): boolean {
+    return hasModule('gestion_documental') && isProductModuleInUse('gestion_documental')
+  }
+
   function hasRole(role: string): boolean {
     if (!user.value?.roles) {
       return false
@@ -185,6 +202,8 @@ export function usePermissions() {
   return {
     hasModule,
     hasAllModules,
+    isProductModuleInUse,
+    canConfigureApplicantTrd,
     hasRole,
     hasAnyRole,
     hasAllRoles,

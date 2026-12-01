@@ -109,8 +109,8 @@ function removeRowAtGlobalIndex(globalIndex: number): void {
   patchItems(items().filter((_, i) => i !== globalIndex))
 }
 
-const { hasModule } = usePermissions()
-const showApplicantTrdAssignment = computed(() => hasModule('gestion_documental'))
+const { canConfigureApplicantTrd } = usePermissions()
+const showApplicantTrdAssignment = computed(() => canConfigureApplicantTrd())
 const talentApi = useTalentPartyApi()
 const applicantTrdLabel = ref('')
 const applicantTrdReady = ref(false)
@@ -200,7 +200,10 @@ const tableColspan = computed(() => {
     <p class="text-sm text-muted-foreground">
       {{ resolvedHelpParagraph }}
       <template v-if="showApplicantTrdAssignment && applicantTrdLabel">
-        Serie, subserie y tipo se toman de la TRD de asociados ({{ applicantTrdLabel }}) y solo se aplican si el módulo Gestión documental está activo. Si una fila no tiene tipo, el archivo se guarda igual que hoy.
+        Serie, subserie y tipo se toman de la TRD de asociados ({{ applicantTrdLabel }}). No son obligatorios: si una fila no tiene tipo, el archivo se guarda igual que hoy.
+      </template>
+      <template v-else-if="!showApplicantTrdAssignment">
+        Gestión documental no está activa: no hay que configurar serie, subserie ni tipo. Los archivos se suben al crédito sin clasificarlos en la TRD.
       </template>
     </p>
     <p

@@ -8,7 +8,19 @@ definePageMeta({
   key: route => route.path,
 })
 
-const sectors = sectorsForParametrizacionRadicacion()
+const { canConfigureApplicantTrd } = usePermissions()
+
+const sectors = computed(() => {
+  const groups = sectorsForParametrizacionRadicacion()
+  if (canConfigureApplicantTrd()) {
+    return groups
+  }
+
+  return groups.map(group => ({
+    ...group,
+    templates: group.templates.filter(template => template.value !== 'credit-decision-documents'),
+  }))
+})
 </script>
 
 <template>
