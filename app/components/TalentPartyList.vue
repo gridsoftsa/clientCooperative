@@ -32,6 +32,46 @@ const saving = ref(false)
 const deactivatingId = ref<number | null>(null)
 const settingsSaving = ref(false)
 const settingsSyncing = ref(false)
+const syncStatus = ref('')
+const syncTrack = ref<{
+  phase: 'creating' | 'updating'
+  done: number
+  total: number
+  remaining: number
+} | null>(null)
+let syncRun = 0
+
+const showSyncProgress = computed(() => {
+  if (!settingsSyncing.value || syncTrack.value == null) {
+    return false
+  }
+
+  return syncTrack.value.total > 20 || syncTrack.value.remaining > 20
+})
+
+const syncPercent = computed(() => {
+  const track = syncTrack.value
+  if (track == null || track.total <= 0) {
+    return 0
+  }
+
+  const percent = (track.done / track.total) * 100
+
+  return track.remaining > 0 ? Math.min(99, percent) : Math.min(100, percent)
+})
+
+const syncPercentLabel = computed(() => {
+  const percent = syncPercent.value
+  if (percent > 0 && percent < 10) {
+    return percent.toFixed(1).replace('.', ',')
+  }
+
+  return String(Math.round(percent))
+})
+
+function formatCount(value: number): string {
+  return new Intl.NumberFormat('es-CO').format(value)
+}
 const displayName = ref('')
 const identifier = ref('')
 const settingsTrdTableId = ref<number | null>(null)
@@ -179,6 +219,15 @@ async function saveSettings() {
         : disabledDocumentTypeIds.value.filter(id => selectedDocumentTypeIds().includes(id)),
     })
     await applySettings(response.data)
+    const pending = response.sync?.pending_folders ?? 0
+    const created = response.sync?.created_folders ?? 0
+    if (pending > 0) {
+      void continueFolderSync(response.sync?.next_applicant_id ?? 0, 0, {
+        done: created,
+        total: created + pending,
+      })
+      return
+    }
     settingsOpen.value = false
     toast.success(response.message || 'Configuración guardada.')
   }
@@ -190,24 +239,114 @@ async function saveSettings() {
   }
 }
 
+function publishSyncTrack(track: { phase: 'creating' | 'updating', done: number, total: number, remaining: number }): void {
+  syncTrack.value = track
+  syncStatus.value = track.phase === 'creating'
+    ? `Creando carpetas: ${formatCount(track.done)} de ${formatCount(track.total)}. Quedan ${formatCount(track.remaining)}.`
+    : `Actualizando carpetas ya creadas. Quedan ${formatCount(track.remaining)}.`
+
+  if (track.total > 20 || track.remaining > 20) {
+    return
+  }
+
+  toast.loading(syncStatus.value, { id: 'talent-folder-sync' })
+}
+
+async function continueFolderSync(startApplicantId = 0, startPartyId = 0, seed?: { done: number, total: number }): Promise<void> {
+  if (settingsSyncing.value) {
+    return
+  }
+
+  const run = ++syncRun
+  settingsSyncing.value = true
+  let afterApplicantId = startApplicantId
+  let afterPartyId = startPartyId
+  let createdInRun = seed?.done ?? 0
+  let totalTarget = seed?.total ?? 0
+
+  if (totalTarget > 20) {
+    publishSyncTrack({
+      phase: 'creating',
+      done: createdInRun,
+      total: totalTarget,
+      remaining: Math.max(0, totalTarget - createdInRun),
+    })
+  }
+
+  try {
+    while (run === syncRun) {
+      const response = await talentApi.syncFolders(props.kind, { afterApplicantId, afterPartyId })
+      await applySettings(response.data)
+      const stats = response.sync
+      const pending = stats?.pending_folders ?? 0
+      const realignPending = stats?.realign_pending ?? 0
+      createdInRun += stats?.created_folders ?? 0
+
+      if (pending > 0) {
+        const nextApplicantId = stats?.next_applicant_id ?? 0
+        totalTarget = Math.max(totalTarget, createdInRun + pending)
+        publishSyncTrack({
+          phase: 'creating',
+          done: createdInRun,
+          total: totalTarget,
+          remaining: pending,
+        })
+        if ((stats?.created_folders ?? 0) === 0 && nextApplicantId <= afterApplicantId) {
+          toast.error('No se pudo crear el siguiente grupo de carpetas. Puede reintentar.', { id: 'talent-folder-sync' })
+          break
+        }
+        afterApplicantId = nextApplicantId
+        afterPartyId = 0
+        continue
+      }
+
+      if (realignPending > 0) {
+        const nextPartyId = stats?.next_party_id ?? 0
+        publishSyncTrack({
+          phase: 'updating',
+          done: 0,
+          total: 0,
+          remaining: realignPending,
+        })
+        if (nextPartyId <= afterPartyId) {
+          toast.success(response.message || 'Carpetas sincronizadas.', { id: 'talent-folder-sync' })
+          break
+        }
+        afterApplicantId = 0
+        afterPartyId = nextPartyId
+        continue
+      }
+
+      syncStatus.value = createdInRun > 0
+        ? `Listo. Se crearon ${formatCount(createdInRun)} carpetas.`
+        : ''
+      toast.success(response.message || 'Carpetas sincronizadas.', { id: 'talent-folder-sync' })
+      break
+    }
+  }
+  catch (error: unknown) {
+    toast.error(apiErrorMessage(error, 'No se pudieron sincronizar las carpetas.'), { id: 'talent-folder-sync' })
+  }
+  finally {
+    if (run === syncRun) {
+      settingsSyncing.value = false
+      syncTrack.value = null
+    }
+  }
+}
+
 async function syncFolders() {
   if (settingsSaving.value || settingsSyncing.value) {
     return
   }
 
-  settingsSyncing.value = true
-  try {
-    const response = await talentApi.syncFolders(props.kind)
-    await applySettings(response.data)
-    toast.success(response.message || 'Carpetas sincronizadas.')
-  }
-  catch (error: unknown) {
-    toast.error(apiErrorMessage(error, 'No se pudieron sincronizar las carpetas.'))
-  }
-  finally {
-    settingsSyncing.value = false
-  }
+  syncStatus.value = 'Sincronizando carpetas…'
+  await continueFolderSync()
 }
+
+onBeforeUnmount(() => {
+  syncRun++
+})
 
 function openCreate() {
   if (!canCreate.value) {
@@ -480,6 +619,41 @@ onMounted(() => {
 
 <template>
   <div :class="showRegistry ? 'space-y-6' : 'contents'">
+    <Teleport to="body">
+      <div
+        v-if="showSyncProgress && syncTrack"
+        class="fixed inset-x-0 bottom-4 z-50 mx-auto w-[min(36rem,calc(100%-2rem))] rounded-xl border bg-background p-4 shadow-lg"
+      >
+        <div class="flex items-start gap-3">
+          <Icon name="i-lucide-loader-2" class="mt-0.5 size-5 shrink-0 animate-spin text-primary" />
+          <div class="min-w-0 flex-1 space-y-2">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="font-medium">
+                  {{ syncTrack.phase === 'creating' ? 'Creando carpetas' : 'Actualizando carpetas' }}
+                </p>
+                <p class="text-2xl font-semibold tabular-nums tracking-tight">
+                  Quedan {{ formatCount(syncTrack.remaining) }}
+                </p>
+              </div>
+              <p v-if="syncTrack.total > 0" class="text-sm font-semibold tabular-nums">
+                {{ syncPercentLabel }}%
+              </p>
+            </div>
+            <Progress v-if="syncTrack.total > 0" :model-value="syncPercent" />
+            <div v-else class="relative h-2 overflow-hidden rounded-full bg-primary/20">
+              <div class="absolute inset-y-0 left-0 w-1/3 animate-pulse rounded-full bg-primary" />
+            </div>
+            <p v-if="syncTrack.total > 0" class="text-sm text-muted-foreground">
+              {{ formatCount(syncTrack.done) }} de {{ formatCount(syncTrack.total) }}. El número baja con cada grupo.
+            </p>
+            <p class="text-xs text-muted-foreground">
+              Sigue en curso. Puede tardar varios minutos; no cierre esta pestaña.
+            </p>
+          </div>
+        </div>
+      </div>
+    </Teleport>
     <div v-if="showRegistry" class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 class="text-2xl font-semibold tracking-tight">
@@ -689,9 +863,20 @@ onMounted(() => {
         </div>
 
         <DialogFooter v-if="canManage" class="mt-auto shrink-0 border-t bg-background px-6 py-4 sm:justify-between">
-          <p class="mr-auto max-w-xl text-xs leading-relaxed text-muted-foreground">
-            Al guardar o sincronizar se crea el archivo de quienes aún no lo tienen (asociados cargados antes de esta configuración) y se actualiza el nombre si el catálogo cambió. Las carpetas vacías que ya no correspondan se quitan; las que tienen documentos se conservan. No se mueve el expediente a otra TRD ni se cambia la retención de documentos ya cargados.
+          <div class="mr-auto max-w-xl space-y-2">
+          <div v-if="showSyncProgress && syncTrack" class="space-y-1.5">
+            <p class="text-sm font-medium text-foreground">
+              {{ syncStatus }}
+            </p>
+            <Progress v-if="syncTrack.total > 0" :model-value="syncPercent" />
+          </div>
+          <p v-else-if="syncStatus" class="text-sm font-medium text-foreground">
+            {{ syncStatus }}
           </p>
+          <p class="text-xs leading-relaxed text-muted-foreground">
+            Al guardar o sincronizar se crea el archivo de quienes aún no lo tienen (asociados cargados antes de esta configuración) y se actualiza el nombre si el catálogo cambió. Las carpetas vacías que ya no correspondan se quitan; las que tienen documentos se conservan.             No se mueve el expediente a otra TRD ni se cambia la retención de documentos ya cargados.
+          </p>
+          </div>
           <div class="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"

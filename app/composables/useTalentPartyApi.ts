@@ -7,6 +7,14 @@ import type {
   TalentTrdSeries,
 } from '~/types/talent-party'
 
+export interface TalentFolderSyncStats {
+  created_folders: number
+  pending_folders: number
+  realign_pending: number
+  next_party_id: number
+  next_applicant_id: number
+}
+
 export function useTalentPartyApi() {
   const { $api } = useNuxtApp()
   const api = $api as <T>(url: string, options?: Record<string, unknown>) => Promise<T>
@@ -34,16 +42,20 @@ export function useTalentPartyApi() {
     doc_subseries_ids: number[]
     disabled_doc_document_type_ids?: number[]
   }) {
-    return api<{ data: TalentPartySettings, message: string }>('/talent-parties/settings', {
+    return api<{ data: TalentPartySettings, message: string, sync?: TalentFolderSyncStats }>('/talent-parties/settings', {
       method: 'PUT',
       body,
     })
   }
 
-  function syncFolders(kind: TalentPartyKind) {
-    return api<{ data: TalentPartySettings, message: string }>('/talent-parties/settings/sync', {
+  function syncFolders(kind: TalentPartyKind, cursor?: { afterApplicantId?: number, afterPartyId?: number }) {
+    return api<{ data: TalentPartySettings, message: string, sync?: TalentFolderSyncStats }>('/talent-parties/settings/sync', {
       method: 'POST',
-      body: { kind },
+      body: {
+        kind,
+        after_applicant_id: cursor?.afterApplicantId ?? 0,
+        after_party_id: cursor?.afterPartyId ?? 0,
+      },
     })
   }
 
