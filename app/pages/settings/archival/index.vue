@@ -109,7 +109,7 @@ const router = useRouter()
           </CardContent>
         </Card>
 
-        <Card class="cursor-pointer transition-colors hover:bg-muted/40" @click="router.push('/settings/archival/audit')">
+        <Card class="cursor-pointer transition-colors hover:bg-muted/40" @click="router.push('/gestion-documental/auditoria?area=trd')">
           <CardHeader>
             <CardTitle class="text-base">
               Auditoría catálogo y TRD
@@ -119,7 +119,7 @@ const router = useRouter()
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="secondary" @click.stop="router.push('/settings/archival/audit')">
+            <Button variant="secondary" @click.stop="router.push('/gestion-documental/auditoria?area=trd')">
               Ver auditoría
             </Button>
           </CardContent>

@@ -13,7 +13,7 @@ const showVentanilla = computed(() => hasPermission('ventanilla_dashboard_ver'))
 const showCredits = computed(() => hasPermission('dashboard_ver'))
 const showBoth = computed(() => showVentanilla.value && showCredits.value)
 
-const mainTab = computed(() => (showVentanilla.value ? 'ventanilla' : 'credits'))
+const mainTab = computed(() => (showCredits.value ? 'credits' : 'ventanilla'))
 
 const initialMonth = currentCalendarMonthDateRange()
 const filterDateFrom = ref(initialMonth.from)
@@ -72,20 +72,20 @@ watch([filterDateFrom, filterDateTo], ([from, to]) => {
       class="w-full"
     >
       <TabsList class="grid h-auto w-full grid-cols-1 gap-1.5 p-1.5 sm:grid-cols-2">
-        <TabsTrigger value="ventanilla" class="gap-2 px-3 py-2.5 text-sm sm:text-base">
-          <Icon name="i-lucide-inbox" class="size-4 shrink-0 opacity-70" />
-          Ventanilla única
-        </TabsTrigger>
         <TabsTrigger value="credits" class="gap-2 px-3 py-2.5 text-sm sm:text-base">
           <Icon name="i-lucide-banknote" class="size-4 shrink-0 opacity-70" />
           Créditos
         </TabsTrigger>
+        <TabsTrigger value="ventanilla" class="gap-2 px-3 py-2.5 text-sm sm:text-base">
+          <Icon name="i-lucide-inbox" class="size-4 shrink-0 opacity-70" />
+          Ventanilla única
+        </TabsTrigger>
       </TabsList>
-      <TabsContent value="ventanilla" class="mt-4 outline-none">
-        <DashboardVentanillaPanel :date-from="filterDateFrom" :date-to="filterDateTo" />
-      </TabsContent>
       <TabsContent value="credits" class="mt-4 outline-none">
         <DashboardCreditsPanel :date-from="filterDateFrom" :date-to="filterDateTo" />
+      </TabsContent>
+      <TabsContent value="ventanilla" class="mt-4 outline-none">
+        <DashboardVentanillaPanel :date-from="filterDateFrom" :date-to="filterDateTo" />
       </TabsContent>
     </Tabs>
 

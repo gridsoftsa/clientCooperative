@@ -51,6 +51,39 @@ export const navMenu: NavMenu[] = [
     ],
   },
   {
+    heading: 'Crédito',
+    items: [
+      {
+        title: 'Radicación',
+        icon: 'i-lucide-file-text',
+        link: '/radicacion',
+        permission: 'radicacion_ver',
+        module: 'creditos',
+      },
+      {
+        title: 'Documentación',
+        icon: 'i-lucide-folder-archive',
+        link: '/documentacion',
+        permission: 'documentacion_ver',
+        module: 'creditos',
+      },
+      {
+        title: 'Explorador de documentos',
+        icon: 'i-lucide-folders',
+        link: '/documentacion/explorador',
+        permission: 'documentacion_ver',
+        modules: ['creditos', 'gestion_documental'],
+      },
+      {
+        title: 'Asociados',
+        icon: 'i-lucide-user-check',
+        link: '/asociados',
+        permission: 'asociados_ver',
+        module: 'creditos',
+      },
+    ],
+  },
+  {
     heading: 'Gestión documental',
     items: [
       {
@@ -185,7 +218,7 @@ export const navMenu: NavMenu[] = [
           },
           {
             title: 'Auditoría',
-            link: '/expedientes/auditoria',
+            link: '/gestion-documental/auditoria?area=expedientes',
             permission: 'expedientes_ver',
           },
           {
@@ -195,38 +228,20 @@ export const navMenu: NavMenu[] = [
           },
         ],
       },
-    ],
-  },
-  {
-    heading: 'Crédito',
-    items: [
       {
-        title: 'Radicación',
-        icon: 'i-lucide-file-text',
-        link: '/radicacion',
-        permission: 'radicacion_ver',
-        module: 'creditos',
-      },
-      {
-        title: 'Documentación',
-        icon: 'i-lucide-folder-archive',
-        link: '/documentacion',
-        permission: 'documentacion_ver',
-        module: 'creditos',
-      },
-      {
-        title: 'Explorador de documentos',
-        icon: 'i-lucide-folders',
-        link: '/documentacion/explorador',
-        permission: 'documentacion_ver',
-        modules: ['creditos', 'gestion_documental'],
-      },
-      {
-        title: 'Asociados',
-        icon: 'i-lucide-user-check',
-        link: '/asociados',
-        permission: 'asociados_ver',
-        module: 'creditos',
+        title: 'Auditoría',
+        icon: 'i-lucide-clipboard-list',
+        link: '/gestion-documental/auditoria',
+        module: 'gestion_documental',
+        anyPermission: [
+          'auditoria_ver',
+          'trd_auditoria_ver',
+          'expedientes_ver',
+          'ventanilla_ver',
+          'workflow_ver',
+          'estructura_org_ver',
+          'comunicados_ver',
+        ],
       },
     ],
   },
@@ -356,7 +371,7 @@ export const navMenu: NavMenu[] = [
           },
           {
             title: 'Auditoría catálogo/TRD',
-            link: '/settings/archival/audit',
+            link: '/gestion-documental/auditoria?area=trd',
             anyPermission: ['trd_auditoria_ver', 'auditoria_ver'],
           },
         ],
@@ -378,13 +393,6 @@ export const navMenu: NavMenu[] = [
             module: 'creditos',
           },
           {
-            title: 'Estructura',
-            icon: 'i-lucide-building-2',
-            link: '/parametrizacion/estructura',
-            anyPermission: ['plantillas_ver', 'estructura_org_ver'],
-            module: 'gestion_documental',
-          },
-          {
             title: 'Radicación',
             icon: 'i-lucide-file-text',
             link: '/parametrizacion/radicacion',
@@ -397,6 +405,13 @@ export const navMenu: NavMenu[] = [
             link: '/parametrizacion/plantilla-score',
             permission: 'plantilla_score_ver',
             module: 'creditos',
+          },
+          {
+            title: 'Estructura',
+            icon: 'i-lucide-building-2',
+            link: '/parametrizacion/estructura',
+            anyPermission: ['plantillas_ver', 'estructura_org_ver'],
+            module: 'gestion_documental',
           },
           {
             title: 'Ventanilla única',
