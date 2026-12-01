@@ -2,6 +2,10 @@
 import type { TalentPartyKind, TalentPartySettings, TalentPartySummary, TalentTrdSeries, TalentTrdSubseries } from '~/types/talent-party'
 import { toast } from 'vue-sonner'
 
+const emit = defineEmits<{
+  foldersSynced: []
+}>()
+
 const props = withDefaults(defineProps<{
   kind: TalentPartyKind
   managePermission?: string
@@ -263,6 +267,7 @@ async function continueFolderSync(startApplicantId = 0, startPartyId = 0, seed?:
   let afterPartyId = startPartyId
   let createdInRun = seed?.done ?? 0
   let totalTarget = seed?.total ?? 0
+  let stopAfterCreate = totalTarget > createdInRun
 
   if (totalTarget > 20) {
     publishSyncTrack({
@@ -284,6 +289,7 @@ async function continueFolderSync(startApplicantId = 0, startPartyId = 0, seed?:
 
       if (pending > 0) {
         const nextApplicantId = stats?.next_applicant_id ?? 0
+        stopAfterCreate = true
         totalTarget = Math.max(totalTarget, createdInRun + pending)
         publishSyncTrack({
           phase: 'creating',
@@ -298,6 +304,14 @@ async function continueFolderSync(startApplicantId = 0, startPartyId = 0, seed?:
         afterApplicantId = nextApplicantId
         afterPartyId = 0
         continue
+      }
+
+      if (stopAfterCreate) {
+        syncStatus.value = createdInRun > 0
+          ? `Listo. Se crearon ${formatCount(createdInRun)} carpetas.`
+          : ''
+        toast.success(response.message || 'Carpetas sincronizadas.', { id: 'talent-folder-sync' })
+        break
       }
 
       if (realignPending > 0) {
@@ -331,9 +345,14 @@ async function continueFolderSync(startApplicantId = 0, startPartyId = 0, seed?:
     if (run === syncRun) {
       settingsSyncing.value = false
       syncTrack.value = null
+      emit('foldersSynced')
     }
   }
 }
+
+defineExpose({
+  resumeFolderSync: syncFolders,
+})
 
 async function syncFolders() {
   if (settingsSaving.value || settingsSyncing.value) {

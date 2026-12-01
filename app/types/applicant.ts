@@ -52,5 +52,7 @@ export interface PaginatedApplicants {
     last_page: number
     per_page: number
     total: number
+    folders_ready?: number
+    folders_pending?: number
   }
 }

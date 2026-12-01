@@ -35,6 +35,9 @@ const pagination = ref({
   per_page: 15,
   total: 0,
 })
+const folderStats = ref({ ready: 0, pending: 0 })
+const onlyWithFolder = ref(false)
+const talentSettings = ref<{ resumeFolderSync: () => Promise<void> } | null>(null)
 
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('es-CO', {
@@ -59,9 +62,16 @@ async function fetchApplicants() {
     if (searchQuery.value) {
       params.search = searchQuery.value
     }
+    if (onlyWithFolder.value) {
+      params.with_trd_file = 1
+    }
     const res = await $api<PaginatedApplicants>('/applicants', { query: params })
     applicants.value = res.data
     pagination.value = res.meta
+    folderStats.value = {
+      ready: res.meta.folders_ready ?? 0,
+      pending: res.meta.folders_pending ?? 0,
+    }
   } catch (error: unknown) {
     console.error('Error al cargar solicitantes:', error)
     const status = error && typeof error === 'object' && 'status' in error
@@ -78,6 +88,20 @@ async function fetchApplicants() {
 function handleSearch() {
   pagination.value.current_page = 1
   fetchApplicants()
+}
+
+function formatFolderCount(value: number): string {
+  return new Intl.NumberFormat('es-CO').format(value)
+}
+
+function showOnlyWithFolder(): void {
+  onlyWithFolder.value = !onlyWithFolder.value
+  pagination.value.current_page = 1
+  void fetchApplicants()
+}
+
+function resumeFolderSync(): void {
+  void talentSettings.value?.resumeFolderSync()
 }
 
 function handlePageChange(page: number) {
@@ -265,10 +289,12 @@ function onApplicantImportDragLeave(ev: DragEvent) {
         <div class="flex flex-wrap items-center gap-2">
           <TalentPartyList
             v-if="showTrdSettings"
+            ref="talentSettings"
             kind="applicant"
             manage-permission="asociados_editar"
             :show-registry="false"
             :allow-manual-create="false"
+            @folders-synced="fetchApplicants"
           />
           <PermissionGate permission="asociados_crear">
             <Button
@@ -311,6 +337,27 @@ function onApplicantImportDragLeave(ev: DragEvent) {
               Importar Excel
             </Button>
           </PermissionGate>
+        </div>
+      </div>
+
+      <div
+        v-if="showTrdSettings && folderStats.pending > 0"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+      >
+        <p class="max-w-3xl leading-relaxed">
+          La sincronización se detiene si sale de la pestaña. Lo que ya se guardó sigue ahí:
+          <span class="font-semibold">{{ formatFolderCount(folderStats.ready) }}</span>
+          con carpeta y
+          <span class="font-semibold">{{ formatFolderCount(folderStats.pending) }}</span>
+          sin carpeta. Este listado muestra primero los asociados más recientes, que suelen ser los que aún no tienen archivo.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" @click="showOnlyWithFolder">
+            {{ onlyWithFolder ? 'Ver todos' : 'Ver quienes ya tienen carpeta' }}
+          </Button>
+          <Button size="sm" @click="resumeFolderSync">
+            Continuar sincronización
+          </Button>
         </div>
       </div>
 
