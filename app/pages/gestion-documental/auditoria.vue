@@ -75,6 +75,20 @@ const tabs = computed(() => {
   return [{ value: 'all', label: 'Todo' }, ...specific]
 })
 
+function actionBadgeVariant(action: string): 'default' | 'secondary' | 'destructive' | 'outline' {
+  if (action.includes('delet') || action.includes('anul') || action.includes('cancel') || action.includes('reject')) {
+    return 'destructive'
+  }
+  if (action === 'updated' || action.includes('updat') || action.includes('edit')) {
+    return 'secondary'
+  }
+  if (action === 'created' || action.includes('creat') || action.includes('archiv')) {
+    return 'default'
+  }
+
+  return 'outline'
+}
+
 function formatWhen(iso: string | null): string {
   if (!iso) {
     return '—'
@@ -136,16 +150,25 @@ async function loadRows(page = 1): Promise<void> {
 }
 
 function selectArea(value: string): void {
+  if (value === area.value) {
+    return
+  }
   area.value = value
   pagination.value.current_page = 1
   void loadRows(1)
+}
+
+function goPage(page: number): void {
+  void loadRows(page)
 }
 
 function clearFilters(): void {
   search.value = ''
   dateFrom.value = ''
   dateTo.value = ''
+  area.value = tabs.value[0]?.value ?? 'all'
   pagination.value.current_page = 1
+  pagination.value.per_page = DEFAULT_LIST_PAGE_SIZE
   void loadRows(1)
 }
 
@@ -154,6 +177,17 @@ watchDebounced([search, dateFrom, dateTo], () => {
   void loadRows(1)
 }, { debounce: 400 })
 
+watch(
+  () => pagination.value.per_page,
+  (next, prev) => {
+    if (prev === undefined || next === prev) {
+      return
+    }
+    pagination.value.current_page = 1
+    void loadRows(1)
+  },
+)
+
 onMounted(async () => {
   await loadAreas()
   await loadRows(1)
@@ -161,136 +195,195 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="space-y-1">
-      <h1 class="text-2xl font-semibold tracking-tight">
-        Auditoría de gestión documental
-      </h1>
-      <p class="max-w-3xl text-sm text-muted-foreground">
-        Un solo registro para ventanilla, workflow, expedientes, estructura, TRD y comunicados.
-        Elija el área y filtre por fecha o texto. Los registros son de solo lectura.
-      </p>
-    </div>
-
-    <div v-if="tabs.length > 1" class="flex flex-wrap gap-2">
-      <Button
-        v-for="tab in tabs"
-        :key="tab.value"
-        size="sm"
-        :variant="area === tab.value ? 'default' : 'outline'"
-        @click="selectArea(tab.value)"
-      >
-        {{ tab.label }}
+  <div class="mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-4 pb-16 pt-2 sm:px-6 lg:px-8">
+    <div class="flex flex-wrap items-start justify-between gap-4 border-b border-border/80 pb-6">
+      <div class="max-w-3xl space-y-2">
+        <div class="flex items-center gap-2 text-sm text-muted-foreground">
+          <Icon name="i-lucide-scroll-text" class="h-4 w-4 shrink-0" />
+          <span>Traza de actividad</span>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+          Auditoría
+        </h1>
+        <p class="text-sm leading-relaxed text-muted-foreground sm:text-base">
+          Consulte quién hizo qué en gestión documental y cuándo. Filtre por área, fechas o texto.
+          El registro cubre ventanilla, workflow, expedientes, estructura, TRD y comunicados.
+        </p>
+      </div>
+      <Button variant="outline" size="sm" class="shrink-0" :disabled="loading" @click="loadRows(pagination.current_page)">
+        <Icon name="i-lucide-refresh-cw" :class="['mr-2 h-4 w-4', loading && 'animate-spin']" />
+        Actualizar
       </Button>
     </div>
 
-    <Card>
-      <CardHeader class="pb-3">
+    <Card class="shadow-sm">
+      <CardHeader class="gap-1 pb-2">
         <CardTitle class="text-lg">
-          {{ pagination.area_label || 'Registros' }}
+          Historial de eventos
         </CardTitle>
-        <CardDescription>
-          {{ pagination.total }} registro{{ pagination.total === 1 ? '' : 's' }}
+        <CardDescription class="leading-relaxed">
+          {{ pagination.area_label || 'Toda la gestión documental' }}. Acciones de solo lectura sobre los módulos que tiene habilitados.
         </CardDescription>
       </CardHeader>
-      <CardContent class="space-y-4">
-        <div class="grid gap-4 rounded-lg border bg-muted/30 p-4 lg:grid-cols-12 lg:items-end">
-          <div class="grid gap-1.5 lg:col-span-4">
-            <Label for="gd-audit-search">Buscar</Label>
-            <Input
-              id="gd-audit-search"
-              v-model="search"
-              placeholder="Radicado, expediente, descripción o tipo"
-            />
+      <CardContent class="space-y-6">
+        <div class="flex flex-col gap-4 rounded-lg border bg-muted/30 p-4 sm:p-5">
+          <div class="grid gap-4 lg:grid-cols-12 lg:items-end">
+            <div class="grid min-w-0 gap-1.5 lg:col-span-4">
+              <Label for="gd-audit-search" class="leading-snug">Buscar</Label>
+              <Input
+                id="gd-audit-search"
+                v-model="search"
+                placeholder="Radicado, expediente, descripción o tipo"
+              />
+            </div>
+            <div class="min-w-0 lg:col-span-4">
+              <DateRangeStringPicker
+                id="gd-audit-dates"
+                label="Rango de fechas"
+                v-model:from="dateFrom"
+                v-model:to="dateTo"
+                placeholder-text="Cualquier fecha"
+                compact
+              />
+            </div>
+            <div class="grid min-w-0 gap-1.5 lg:col-span-2">
+              <Label for="gd-audit-area" class="leading-snug">Área</Label>
+              <Select :model-value="area" :disabled="loadingAreas || tabs.length === 0" @update:model-value="selectArea(String($event))">
+                <SelectTrigger id="gd-audit-area" class="w-full min-w-0">
+                  <SelectValue placeholder="Todas" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="tab in tabs"
+                    :key="tab.value"
+                    :value="tab.value"
+                  >
+                    {{ tab.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="grid min-w-0 gap-1.5 lg:col-span-2">
+              <Label for="gd-audit-per-page" class="leading-snug">Por página</Label>
+              <Select
+                :model-value="String(pagination.per_page)"
+                @update:model-value="(value) => { pagination.per_page = Number(value) }"
+              >
+                <SelectTrigger id="gd-audit-per-page" class="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="size in perPageOptions"
+                    :key="size"
+                    :value="String(size)"
+                  >
+                    {{ size }} filas
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <div class="lg:col-span-5">
-            <DateRangeStringPicker
-              id="gd-audit-dates"
-              label="Rango de fechas"
-              v-model:from="dateFrom"
-              v-model:to="dateTo"
-            />
-          </div>
-          <div class="flex gap-2 lg:col-span-3">
-            <Button variant="outline" class="w-full" @click="clearFilters">
-              Limpiar
-            </Button>
-            <Button class="w-full" :disabled="loading" @click="loadRows(pagination.current_page)">
-              Actualizar
+          <div class="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" size="sm" @click="clearFilters">
+              <Icon name="i-lucide-filter-x" class="mr-2 h-4 w-4" />
+              Limpiar filtros
             </Button>
           </div>
         </div>
 
-        <div v-if="loading || loadingAreas" class="py-10 text-center text-sm text-muted-foreground">
-          Cargando auditoría…
+        <div
+          v-if="!loading && pagination.total > 0"
+          class="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
+        >
+          <span>
+            <span class="font-medium text-foreground">{{ pagination.total }}</span>
+            evento(s) · página
+            <span class="font-medium text-foreground">{{ pagination.current_page }}</span>
+            de
+            <span class="font-medium text-foreground">{{ pagination.last_page }}</span>
+          </span>
         </div>
-        <div v-else-if="rows.length === 0" class="py-10 text-center text-sm text-muted-foreground">
-          No hay registros para este filtro.
+
+        <div v-if="loading || loadingAreas" class="flex items-center justify-center py-16">
+          <Icon name="i-lucide-loader-2" class="h-9 w-9 animate-spin text-muted-foreground" />
+        </div>
+        <div v-else-if="rows.length === 0" class="rounded-lg border border-dashed py-14 text-center">
+          <Icon name="i-lucide-inbox" class="mx-auto mb-3 h-10 w-10 text-muted-foreground/70" />
+          <p class="font-medium text-foreground">
+            Sin resultados
+          </p>
+          <p class="mx-auto mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
+            No hay eventos con los filtros actuales. Amplíe fechas o quite filtros para ver más registros.
+          </p>
         </div>
         <div v-else class="overflow-x-auto rounded-md border">
-          <table class="w-full min-w-[52rem] text-sm">
-            <thead class="bg-muted/40 text-left">
-              <tr>
-                <th class="px-3 py-2 font-medium">Fecha</th>
-                <th class="px-3 py-2 font-medium">Área</th>
-                <th class="px-3 py-2 font-medium">Acción</th>
-                <th class="px-3 py-2 font-medium">Registro</th>
-                <th class="px-3 py-2 font-medium">Detalle</th>
-                <th class="px-3 py-2 font-medium">Quién</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in rows" :key="row.id" class="border-t">
-                <td class="whitespace-nowrap px-3 py-2">{{ formatWhen(row.created_at) }}</td>
-                <td class="px-3 py-2">{{ row.area_label }}</td>
-                <td class="px-3 py-2">{{ row.action_label }}</td>
-                <td class="px-3 py-2">{{ row.subject }}</td>
-                <td class="px-3 py-2">{{ row.description }}</td>
-                <td class="px-3 py-2">{{ row.actor_name || '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <Table>
+            <TableHeader>
+              <TableRow class="hover:bg-transparent">
+                <TableHead class="min-w-[9rem] whitespace-nowrap">
+                  Fecha
+                </TableHead>
+                <TableHead class="w-[10rem] whitespace-nowrap">
+                  Acción
+                </TableHead>
+                <TableHead class="min-w-[8rem]">
+                  Área
+                </TableHead>
+                <TableHead class="min-w-[12rem]">
+                  Registro
+                </TableHead>
+                <TableHead class="min-w-[10rem]">
+                  Usuario
+                </TableHead>
+                <TableHead class="min-w-[14rem]">
+                  Resumen
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow
+                v-for="row in rows"
+                :key="row.id"
+                class="transition-colors hover:bg-muted/40"
+              >
+                <TableCell class="align-top text-sm tabular-nums text-muted-foreground">
+                  <time :title="row.created_at ?? undefined">{{ formatWhen(row.created_at) }}</time>
+                </TableCell>
+                <TableCell class="align-top">
+                  <Badge :variant="actionBadgeVariant(row.action)" class="whitespace-nowrap font-normal">
+                    {{ row.action_label }}
+                  </Badge>
+                </TableCell>
+                <TableCell class="align-top text-sm text-foreground">
+                  {{ row.area_label }}
+                </TableCell>
+                <TableCell class="align-top text-sm font-medium text-foreground">
+                  {{ row.subject || '—' }}
+                </TableCell>
+                <TableCell class="align-top text-sm">
+                  <span v-if="row.actor_name" class="text-foreground">{{ row.actor_name }}</span>
+                  <span v-else class="text-muted-foreground">Sistema / no resuelto</span>
+                </TableCell>
+                <TableCell class="max-w-md align-top text-sm leading-snug text-muted-foreground">
+                  {{ row.description || '—' }}
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
         </div>
 
-        <div v-if="pagination.last_page > 1" class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>Por página</span>
-            <Select
-              :model-value="String(pagination.per_page)"
-              @update:model-value="pagination.per_page = Number($event); loadRows(1)"
-            >
-              <SelectTrigger class="h-9 w-24">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="size in perPageOptions" :key="size" :value="String(size)">
-                  {{ size }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div class="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              :disabled="pagination.current_page <= 1"
-              @click="loadRows(pagination.current_page - 1)"
-            >
-              Anterior
-            </Button>
-            <span class="text-sm text-muted-foreground">
-              {{ pagination.current_page }} / {{ pagination.last_page }}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              :disabled="pagination.current_page >= pagination.last_page"
-              @click="loadRows(pagination.current_page + 1)"
-            >
-              Siguiente
-            </Button>
-          </div>
-        </div>
+        <ListPaginationBar
+          v-if="pagination.total > 0"
+          :page="pagination.current_page"
+          :last-page="pagination.last_page"
+          :per-page="pagination.per_page"
+          :total="pagination.total"
+          item-label="eventos"
+          :loading="loading"
+          @update:page="goPage"
+          @update:per-page="(size) => { pagination.per_page = size }"
+        />
       </CardContent>
     </Card>
   </div>
