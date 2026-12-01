@@ -22,6 +22,7 @@ const catalogApi = useArchivalCatalogApi()
 
 const saving = ref(false)
 const loadingPage = ref(true)
+const savedSettings = ref<Awaited<ReturnType<typeof api.fetchTransferActTrdSettings>>>([])
 const loadingSeries = ref(false)
 const loadingSubseries = ref(false)
 const loadingTypes = ref(false)
@@ -78,6 +79,23 @@ const classificationComplete = computed(() =>
 )
 
 const canEdit = computed(() => !saving.value && !loadingPage.value)
+
+function classificationLabel(row: {
+  org_unit?: { code: string, name: string } | null
+  doc_series?: { code: string, name: string } | null
+  doc_subseries?: { code: string, name: string } | null
+  doc_document_type?: { code: string, name: string } | null
+}): string {
+  const pieces = [row.doc_series, row.doc_subseries, row.doc_document_type]
+    .filter((item): item is { code: string, name: string } => item != null)
+    .map(item => `${item.code} ${item.name}`)
+
+  return pieces.join(' / ')
+}
+
+async function loadSavedSettings() {
+  savedSettings.value = await api.fetchTransferActTrdSettings()
+}
 
 async function loadUnits() {
   units.value = await api.fetchTransferAllowedOrgUnits()
@@ -153,6 +171,7 @@ async function save() {
       doc_document_type_id: typeId.value,
     })
     toast.success(res.message ?? 'Configuración guardada')
+    await loadSavedSettings()
   }
   catch (error: unknown) {
     toast.error(messageFromFetchError(error, 'No se pudo guardar'))
@@ -214,7 +233,7 @@ watch(subseriesId, async (next, prev) => {
 onMounted(async () => {
   loadingPage.value = true
   try {
-    await loadUnits()
+    await Promise.all([loadUnits(), loadSavedSettings()])
   }
   catch (error: unknown) {
     toast.error(messageFromFetchError(error, 'No se pudo cargar la configuración'))
@@ -226,22 +245,74 @@ onMounted(async () => {
 </script>
 
 <template>
-  <SettingsLayout :wide="true">
-    <div class="flex w-full max-w-2xl flex-col gap-4">
-      <PageBackButton to="/settings/archival/transfers">
-        Actas
-      </PageBackButton>
-
-      <div class="space-y-1">
+  <SettingsLayout wide hide-intro>
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <div class="space-y-2">
+        <PageBackButton to="/settings/archival/transfers">
+          Actas
+        </PageBackButton>
         <h2 class="text-2xl font-bold tracking-tight">
           Ubicación TRD del acta
         </h2>
-        <p class="text-sm leading-relaxed text-muted-foreground">
-          Elija un valor en cada lista (búsqueda, una sola opción). El PDF del acta quedará radicado en esa clasificación del área y no se publica en biblioteca.
+        <p class="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+          Cada área productora tiene una ubicación. El PDF del acta de transferencia de esa área se radica ahí y no se publica en biblioteca.
         </p>
       </div>
 
-      <Card>
+      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle class="text-base">
+              Ubicaciones configuradas
+            </CardTitle>
+            <CardDescription>
+              {{ savedSettings.length }} área{{ savedSettings.length === 1 ? '' : 's' }} con serie, subserie y tipo documental.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div v-if="loadingPage" class="flex items-center gap-2 py-8 text-sm text-muted-foreground">
+              <Icon name="i-lucide-loader-2" class="h-4 w-4 animate-spin" />
+              Cargando ubicaciones…
+            </div>
+            <p v-else-if="savedSettings.length === 0" class="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+              Todavía no hay ubicaciones. Elija un área en el formulario y guarde su clasificación.
+            </p>
+            <div v-else class="overflow-x-auto rounded-lg border">
+              <table class="w-full min-w-[36rem] text-sm">
+                <thead class="bg-muted/40 text-left">
+                  <tr>
+                    <th class="px-3 py-2 font-medium">Área</th>
+                    <th class="px-3 py-2 font-medium">Clasificación</th>
+                    <th class="px-3 py-2 font-medium" />
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="row in savedSettings"
+                    :key="row.id"
+                    class="border-t"
+                    :class="orgUnitId === row.org_unit_id ? 'bg-muted/30' : ''"
+                  >
+                    <td class="px-3 py-2 align-top">
+                      <p class="font-medium">{{ row.org_unit?.name ?? 'Área' }}</p>
+                      <p v-if="row.org_unit?.code" class="text-xs text-muted-foreground">{{ row.org_unit.code }}</p>
+                    </td>
+                    <td class="px-3 py-2 align-top leading-relaxed">
+                      {{ classificationLabel(row) }}
+                    </td>
+                    <td class="px-3 py-2 text-right align-top">
+                      <Button variant="outline" size="sm" @click="orgUnitId = row.org_unit_id">
+                        Editar
+                      </Button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
         <CardHeader class="pb-2">
           <CardTitle class="text-base">
             Clasificación por área
@@ -381,6 +452,7 @@ onMounted(async () => {
           </template>
         </CardContent>
       </Card>
+      </div>
     </div>
   </SettingsLayout>
 </template>

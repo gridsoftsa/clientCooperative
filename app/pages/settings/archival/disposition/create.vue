@@ -13,8 +13,16 @@ const { $api } = useNuxtApp()
 const api = useArchivalLifecycleApi()
 
 const saving = ref(false)
-const orgUnitId = ref<number | undefined>(undefined)
+const orgUnitId = ref<number | null>(null)
 const units = ref<Array<{ id: number, name: string, code: string }>>([])
+const orgUnitOptions = computed(() => units.value.map(unit => ({
+  value: unit.id,
+  label: unit.code ? `${unit.code} — ${unit.name}` : unit.name,
+})))
+const dispositionTypeOptions = ARCHIVAL_DISPOSITION_TYPE_OPTIONS.map(option => ({
+  value: option.value,
+  label: option.label,
+}))
 const eligibleDocs = ref<Array<{ id: number, title?: string, credit_application_code?: string | null }>>([])
 const selectedDocIds = ref<number[]>([])
 
@@ -79,72 +87,71 @@ onMounted(async () => {
 </script>
 
 <template>
-  <SettingsLayout :wide="true">
-    <div class="w-full max-w-2xl flex flex-col gap-4">
-      <PageBackButton to="/settings/archival/disposition">
-        Actas
-      </PageBackButton>
-      <h2 class="text-2xl font-bold tracking-tight">
-        Nueva acta de disposición
-      </h2>
+  <SettingsLayout wide hide-intro>
+    <div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
+      <div class="space-y-2">
+        <PageBackButton to="/settings/archival/disposition">
+          Actas
+        </PageBackButton>
+        <h2 class="text-2xl font-bold tracking-tight">
+          Nueva acta de disposición
+        </h2>
+        <p class="text-sm leading-relaxed text-muted-foreground">
+          El área es opcional y solo filtra los documentos. El tipo y la fecha identifican el acta.
+        </p>
+      </div>
 
       <Card>
-        <CardContent class="pt-6 space-y-4">
-          <div class="space-y-2">
-            <Label>Código acta *</Label>
-            <Input v-model="form.act_code" />
-          </div>
-          <div class="space-y-2">
-            <Label>Área productora</Label>
-            <Select v-model="orgUnitId">
-              <SelectTrigger>
-                <SelectValue placeholder="Opcional" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="u in units" :key="u.id" :value="u.id">
-                  {{ u.name }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <CardContent class="space-y-5 pt-6">
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="space-y-2">
-              <Label>Tipo disposición *</Label>
-              <Select v-model="form.disposition_type">
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem
-                    v-for="opt in ARCHIVAL_DISPOSITION_TYPE_OPTIONS"
-                    :key="opt.value"
-                    :value="opt.value"
-                  >
-                    {{ opt.label }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <Label for="disposition-act-code">Código acta *</Label>
+              <Input id="disposition-act-code" v-model="form.act_code" />
             </div>
             <div class="space-y-2">
-              <Label>Fecha acta *</Label>
-              <Input v-model="form.act_date" type="date" />
+              <Label for="disposition-org-unit">Área productora</Label>
+              <ArchivalSingleMultiselect
+                id="disposition-org-unit"
+                v-model="orgUnitId"
+                :options="orgUnitOptions"
+                coerce-number
+                placeholder="Opcional: todas las áreas"
+                no-options-text="No hay áreas productoras"
+                no-results-text="Sin coincidencias"
+              />
+            </div>
+            <div class="space-y-2">
+              <Label for="disposition-type">Tipo disposición *</Label>
+              <ArchivalSingleMultiselect
+                id="disposition-type"
+                :model-value="form.disposition_type"
+                :options="dispositionTypeOptions"
+                :can-clear="false"
+                placeholder="Seleccione el tipo"
+                @update:model-value="form.disposition_type = String($event ?? 'elimination')"
+              />
+            </div>
+            <div class="space-y-2">
+              <Label for="disposition-act-date">Fecha acta *</Label>
+              <Input id="disposition-act-date" v-model="form.act_date" type="date" />
             </div>
           </div>
           <div class="space-y-2">
-            <Label>Descripción</Label>
+            <Label for="disposition-description">Descripción</Label>
             <textarea
+              id="disposition-description"
               v-model="form.description"
-              class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              class="flex min-h-[96px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               rows="3"
             />
           </div>
 
           <div class="space-y-2 border-t pt-4">
             <Label>Documentos elegibles para disposición</Label>
-            <p v-if="!eligibleDocs.length" class="text-xs text-muted-foreground">
-              No hay documentos en central/histórico con plazo cumplido para el área seleccionada.
+            <p v-if="!eligibleDocs.length" class="rounded-lg border border-dashed px-4 py-6 text-sm text-muted-foreground">
+              No hay documentos en archivo central o histórico con el plazo cumplido para el área seleccionada.
             </p>
-            <div v-else class="flex max-h-48 flex-col gap-2 overflow-y-auto rounded border p-3">
+            <div v-else class="flex max-h-64 flex-col gap-2 overflow-y-auto rounded-lg border p-3">
               <Checkbox
                 v-for="doc in eligibleDocs"
                 :key="doc.id"
@@ -158,9 +165,11 @@ onMounted(async () => {
             </div>
           </div>
 
-          <Button :disabled="saving" @click="submit">
-            Crear acta (borrador)
-          </Button>
+          <div class="flex justify-end">
+            <Button :disabled="saving" @click="submit">
+              Crear acta (borrador)
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
