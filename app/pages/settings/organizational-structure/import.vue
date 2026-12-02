@@ -2,6 +2,7 @@
 import { toast } from 'vue-sonner'
 import Multiselect from '@vueform/multiselect'
 import { DEFAULT_LIST_PAGE_SIZE } from '~/constants/list-pagination'
+import { appendFileToFormData, safeClientUploadFileName } from '~/utils/safe-upload-file-name'
 
 definePageMeta({
   layout: 'default',
@@ -168,8 +169,8 @@ async function downloadTemplateCard(block: ImportBlock | null, filename: string,
 }
 
 async function runPreview(file: File) {
-  const name = file.name.toLowerCase()
-  if (!name.endsWith('.xlsx')) {
+  const uploadName = safeClientUploadFileName(file, 'estructura-organizacional').toLowerCase()
+  if (!uploadName.endsWith('.xlsx')) {
     toast.error('Use un archivo Excel .xlsx')
     return
   }
@@ -178,7 +179,7 @@ async function runPreview(file: File) {
   preview.value = null
   try {
     const fd = new FormData()
-    fd.append('file', file)
+    appendFileToFormData(fd, file, 'estructura-organizacional')
     const res = await $api<{ data: ImportPreview }>('/organizational-structure/meta/import-preview', {
       method: 'POST',
       body: fd,
