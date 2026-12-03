@@ -22,6 +22,7 @@ const props = defineProps<{
   retention?: ArchivalDocumentRetentionSummary | null
   publishableToLibrary?: boolean
   parentArchivalFileId?: number | null
+  shareAllowed?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -306,7 +307,7 @@ async function submit() {
           />
 
           <ArchivalDocumentShareFields
-            v-if="row.file"
+            v-if="shareAllowed && row.file"
             :track-file="row.file"
             :exclude-document-type-id="docDocumentTypeId"
             :disabled="saving"

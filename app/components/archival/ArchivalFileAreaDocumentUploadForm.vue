@@ -7,11 +7,14 @@ import {
 import { ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS } from '~/utils/document-upload-constraints'
 import { appendRememberedTrdShares } from '~/utils/trd-document-shares'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   orgUnitId: number
   archivalFileId: number
   defaultDocTypeId?: number
-}>()
+  shareAllowed?: boolean
+}>(), {
+  shareAllowed: false,
+})
 
 const emit = defineEmits<{
   uploaded: []
@@ -134,7 +137,7 @@ async function handleUpload() {
     />
 
     <ArchivalDocumentShareFields
-      v-if="fileInput"
+      v-if="shareAllowed && fileInput"
       :track-file="fileInput"
       :exclude-document-type-id="docTypeId ? Number(docTypeId) : null"
       :disabled="uploading"

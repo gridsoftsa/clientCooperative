@@ -14,6 +14,7 @@ export interface ArchivalFileDocTypeOption {
   seriesCode: string
   subseriesCode: string
   typeCode: string
+  confidentialityLevel?: 'public' | 'restricted' | 'internal_by_area' | null
 }
 
 export function scopeCatalogTreeToTrdBranch(
@@ -46,6 +47,7 @@ export function flattenCatalogDocumentTypes(seriesList: CatalogTreeSeries[]): Ar
           seriesCode: series.code,
           subseriesCode: sub.code,
           typeCode: type.code,
+          confidentialityLevel: type.confidentiality?.effective_level ?? null,
         })
       }
     }

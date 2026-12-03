@@ -70,6 +70,21 @@ async function loadCatalog(orgUnitId: number) {
   }
 }
 
+const areaOptions = computed(() => areas.value.map(area => ({
+  value: area.id,
+  label: area.code ? `${area.code} — ${area.name}` : area.name,
+})))
+
+function catalogId(value: string | number | null | undefined): number | null {
+  if (value === null || value === undefined || value === '') {
+    return null
+  }
+
+  const numeric = Number(value)
+
+  return Number.isFinite(numeric) ? numeric : null
+}
+
 function seriesOf(row: ArchivalDocumentShareTarget): CatalogTreeSeries[] {
   if (row.org_unit_id == null) {
     return []
@@ -92,8 +107,29 @@ function typesOf(row: ArchivalDocumentShareTarget) {
   return types.filter(type => type.id !== props.excludeDocumentTypeId)
 }
 
-function onAreaChange(row: ArchivalDocumentShareTarget, value: string) {
-  row.org_unit_id = value ? Number(value) : null
+function seriesOptions(row: ArchivalDocumentShareTarget) {
+  return seriesOf(row).map(series => ({
+    value: series.id,
+    label: `${series.code} — ${series.name}`,
+  }))
+}
+
+function subseriesOptions(row: ArchivalDocumentShareTarget) {
+  return subseriesOf(row).map(subseries => ({
+    value: subseries.id,
+    label: `${subseries.code} — ${subseries.name}`,
+  }))
+}
+
+function typeOptions(row: ArchivalDocumentShareTarget) {
+  return typesOf(row).map(type => ({
+    value: type.id,
+    label: `${type.code} — ${type.name}`,
+  }))
+}
+
+function onAreaChange(row: ArchivalDocumentShareTarget, value: string | number | null | undefined) {
+  row.org_unit_id = catalogId(value)
   row.doc_series_id = null
   row.doc_subseries_id = null
   row.doc_document_type_id = null
@@ -102,19 +138,19 @@ function onAreaChange(row: ArchivalDocumentShareTarget, value: string) {
   }
 }
 
-function onSeriesChange(row: ArchivalDocumentShareTarget, value: string) {
-  row.doc_series_id = value ? Number(value) : null
+function onSeriesChange(row: ArchivalDocumentShareTarget, value: string | number | null | undefined) {
+  row.doc_series_id = catalogId(value)
   row.doc_subseries_id = null
   row.doc_document_type_id = null
 }
 
-function onSubseriesChange(row: ArchivalDocumentShareTarget, value: string) {
-  row.doc_subseries_id = value ? Number(value) : null
+function onSubseriesChange(row: ArchivalDocumentShareTarget, value: string | number | null | undefined) {
+  row.doc_subseries_id = catalogId(value)
   row.doc_document_type_id = null
 }
 
-function onTypeChange(row: ArchivalDocumentShareTarget, value: string) {
-  row.doc_document_type_id = value ? Number(value) : null
+function onTypeChange(row: ArchivalDocumentShareTarget, value: string | number | null | undefined) {
+  row.doc_document_type_id = catalogId(value)
 }
 
 function addRow() {
@@ -152,70 +188,50 @@ defineExpose({
         :key="index"
         class="grid gap-2 md:grid-cols-2"
       >
-        <label class="space-y-1 text-xs">
-          <span>Área</span>
-          <select
-            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+        <div class="min-w-0 space-y-1">
+          <Label>Área</Label>
+          <ArchivalSingleMultiselect
+            :model-value="row.org_unit_id"
+            coerce-number
+            :options="areaOptions"
+            placeholder="Seleccione el área"
             :disabled="disabled"
-            :value="row.org_unit_id ?? ''"
-            @change="onAreaChange(row, ($event.target as HTMLSelectElement).value)"
-          >
-            <option value="">
-              Seleccione el área
-            </option>
-            <option v-for="area in areas" :key="area.id" :value="area.id">
-              {{ area.name }}
-            </option>
-          </select>
-        </label>
-        <label class="space-y-1 text-xs">
-          <span>Serie</span>
-          <select
-            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+            @update:model-value="onAreaChange(row, $event)"
+          />
+        </div>
+        <div class="min-w-0 space-y-1">
+          <Label>Serie</Label>
+          <ArchivalSingleMultiselect
+            :model-value="row.doc_series_id"
+            coerce-number
+            :options="seriesOptions(row)"
+            placeholder="Seleccione la serie"
             :disabled="disabled || row.org_unit_id == null"
-            :value="row.doc_series_id ?? ''"
-            @change="onSeriesChange(row, ($event.target as HTMLSelectElement).value)"
-          >
-            <option value="">
-              Seleccione la serie
-            </option>
-            <option v-for="series in seriesOf(row)" :key="series.id" :value="series.id">
-              {{ series.code }} — {{ series.name }}
-            </option>
-          </select>
-        </label>
-        <label class="space-y-1 text-xs">
-          <span>Subserie</span>
-          <select
-            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+            @update:model-value="onSeriesChange(row, $event)"
+          />
+        </div>
+        <div class="min-w-0 space-y-1">
+          <Label>Subserie</Label>
+          <ArchivalSingleMultiselect
+            :model-value="row.doc_subseries_id"
+            coerce-number
+            :options="subseriesOptions(row)"
+            placeholder="Seleccione la subserie"
             :disabled="disabled || row.doc_series_id == null"
-            :value="row.doc_subseries_id ?? ''"
-            @change="onSubseriesChange(row, ($event.target as HTMLSelectElement).value)"
-          >
-            <option value="">
-              Seleccione la subserie
-            </option>
-            <option v-for="subseries in subseriesOf(row)" :key="subseries.id" :value="subseries.id">
-              {{ subseries.code }} — {{ subseries.name }}
-            </option>
-          </select>
-        </label>
-        <label class="space-y-1 text-xs">
-          <span>Tipo documental</span>
-          <select
-            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+            @update:model-value="onSubseriesChange(row, $event)"
+          />
+        </div>
+        <div class="min-w-0 space-y-1">
+          <Label>Tipo documental</Label>
+          <ArchivalSingleMultiselect
+            :model-value="row.doc_document_type_id"
+            coerce-number
+            :options="typeOptions(row)"
+            placeholder="Seleccione el tipo"
             :disabled="disabled || row.doc_subseries_id == null"
-            :value="row.doc_document_type_id ?? ''"
-            @change="onTypeChange(row, ($event.target as HTMLSelectElement).value)"
-          >
-            <option value="">
-              Seleccione el tipo
-            </option>
-            <option v-for="type in typesOf(row)" :key="type.id" :value="type.id">
-              {{ type.code }} — {{ type.name }}
-            </option>
-          </select>
-        </label>
+            @update:model-value="onTypeChange(row, $event)"
+          />
+        </div>
         <div class="md:col-span-2 flex justify-end">
           <Button type="button" variant="ghost" size="sm" :disabled="disabled" @click="removeRow(index)">
             Quitar área

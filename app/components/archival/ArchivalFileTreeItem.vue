@@ -278,7 +278,7 @@ function openExpediente() {
             <Icon name="i-lucide-eye" class="size-3.5" />
           </Button>
           <Button
-            v-if="canManageDocuments && isDocument && !node.is_shortcut && documentFileId != null && documentId != null"
+            v-if="canManageDocuments && isDocument && !node.is_shortcut && node.confidentiality_level === 'public' && documentFileId != null && documentId != null"
             variant="ghost"
             size="icon"
             class="size-7"

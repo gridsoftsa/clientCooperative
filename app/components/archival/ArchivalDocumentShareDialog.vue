@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
+import { preventArchivalMultiselectDialogDismiss } from '~/composables/useArchivalMultiselect'
 import { completeTrdShares } from '~/utils/trd-document-shares'
 
 const props = defineProps<{
@@ -52,7 +53,12 @@ async function submit() {
 
 <template>
   <Dialog :open="open" @update:open="emit('update:open', $event)">
-    <DialogContent class="max-w-2xl">
+    <DialogContent
+      class="max-w-2xl"
+      @pointer-down-outside="preventArchivalMultiselectDialogDismiss"
+      @focus-outside="preventArchivalMultiselectDialogDismiss"
+      @interact-outside="preventArchivalMultiselectDialogDismiss"
+    >
       <DialogHeader>
         <DialogTitle>Compartir con otras áreas</DialogTitle>
         <DialogDescription>

@@ -189,6 +189,10 @@ const selectedDocTypeLabel = computed(() =>
   docTypeOptions.value.find((o: ArchivalFileDocTypeOption) => o.id === docDocumentTypeId.value)?.label ?? '',
 )
 
+const selectedTypeIsPublic = computed(() =>
+  docTypeOptions.value.find((option: ArchivalFileDocTypeOption) => option.id === docDocumentTypeId.value)?.confidentialityLevel === 'public',
+)
+
 const docTypeMultiselectOptions = computed(() =>
   docTypeOptions.value.map(option => ({
     value: option.id,
@@ -858,6 +862,7 @@ onMounted(() => {
       :disabled="uploading"
       :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
       :exclude-document-type-id="docDocumentTypeId"
+      :show-trd-share="selectedTypeIsPublic"
       file-input-id="archival_upload_file"
       @update:title="title = $event"
       @update:folio-start="folioStart = $event"

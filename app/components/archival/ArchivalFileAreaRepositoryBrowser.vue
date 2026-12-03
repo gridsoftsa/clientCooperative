@@ -104,6 +104,11 @@ const breadcrumb = computed(() => {
   return findArchivalTreePath(props.tree, currentNode.value.id) ?? [props.tree]
 })
 
+const currentTypeIsPublic = computed(() =>
+  breadcrumb.value.some(node => node.type === 'document_type' && node.confidentiality_level === 'public')
+  || currentNode.value?.confidentiality_level === 'public',
+)
+
 const partitionedChildren = computed(() => {
   const children = currentNode.value?.children ?? []
   const byDate = filterArchivalAreaChildrenByUploadedDate(
@@ -799,74 +804,83 @@ function formatBytes(size?: number): string {
                       </div>
                     </div>
 
-                    <div class="mt-3 flex flex-wrap items-center gap-1.5">
-                      <Button
-                        v-if="canOpenExpediente && document.archival_file_id"
-                        variant="outline"
-                        size="sm"
-                        @click.stop="openExpediente(document.archival_file_id)"
+                    <div class="mt-3 space-y-2">
+                      <div
+                        v-if="(canOpenExpediente && document.archival_file_id) || (document.is_shortcut && document.original_location && document.can_view_content !== false)"
+                        class="flex items-stretch gap-2"
                       >
-                        Ver expediente
-                      </Button>
-                      <Button
-                        v-if="canOpenArchivalAreaDocument(document) && canViewArchivalAreaDocument(document)"
-                        variant="outline"
-                        size="icon"
-                        class="size-8"
-                        :disabled="viewingDocumentId === document.id"
-                        title="Ver documento"
-                        aria-label="Ver documento"
-                        @click.stop="openDocumentView(document)"
-                      >
-                        <Icon
-                          :name="viewingDocumentId === document.id ? 'i-lucide-loader-2' : 'i-lucide-eye'"
-                          class="size-4"
-                          :class="{ 'animate-spin': viewingDocumentId === document.id }"
-                        />
-                      </Button>
-                      <Button
-                        v-else-if="canOpenArchivalAreaDocument(document)"
-                        variant="outline"
-                        size="icon"
-                        class="size-8"
-                        disabled
-                        title="Documento restringido"
-                        aria-label="Documento restringido"
-                        @click.stop
-                      >
-                        <Icon name="i-lucide-lock" class="size-4" />
-                      </Button>
-                      <a
-                        v-if="(canDownload || document.is_shortcut) && document.can_download_content !== false && document.download_url"
-                        :href="document.download_url"
-                        class="inline-flex"
-                        title="Descargar"
-                        aria-label="Descargar"
-                        @click.stop
-                      >
-                        <Button variant="ghost" size="icon" class="size-8">
-                          <Icon name="i-lucide-download" class="size-4" />
+                        <Button
+                          v-if="canOpenExpediente && document.archival_file_id"
+                          variant="outline"
+                          size="sm"
+                          class="h-auto min-h-8 flex-1 whitespace-normal px-2 py-1.5 text-center text-xs leading-snug"
+                          @click.stop="openExpediente(document.archival_file_id)"
+                        >
+                          Ver expediente
                         </Button>
-                      </a>
-                      <Button
-                        v-if="document.is_shortcut && document.original_location && document.can_view_content !== false"
-                        variant="outline"
-                        size="sm"
-                        @click.stop="originTarget = document"
-                      >
-                        Ver ubicación original
-                      </Button>
-                      <Button
-                        v-if="!document.is_shortcut && document.archival_file_id && document.archival_file_document_id && (canUpload || canUploadTalentFile)"
-                        variant="ghost"
-                        size="icon"
-                        class="size-8"
-                        title="Compartir con otras áreas"
-                        aria-label="Compartir con otras áreas"
-                        @click.stop="shareTarget = document"
-                      >
-                        <Icon name="i-lucide-share-2" class="size-4" />
-                      </Button>
+                        <Button
+                          v-if="document.is_shortcut && document.original_location && document.can_view_content !== false"
+                          variant="outline"
+                          size="sm"
+                          class="h-auto min-h-8 flex-1 whitespace-normal px-2 py-1.5 text-center text-xs leading-snug"
+                          @click.stop="originTarget = document"
+                        >
+                          Ver ubicación original
+                        </Button>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          v-if="canOpenArchivalAreaDocument(document) && canViewArchivalAreaDocument(document)"
+                          variant="outline"
+                          size="icon"
+                          class="size-8"
+                          :disabled="viewingDocumentId === document.id"
+                          title="Ver documento"
+                          aria-label="Ver documento"
+                          @click.stop="openDocumentView(document)"
+                        >
+                          <Icon
+                            :name="viewingDocumentId === document.id ? 'i-lucide-loader-2' : 'i-lucide-eye'"
+                            class="size-4"
+                            :class="{ 'animate-spin': viewingDocumentId === document.id }"
+                          />
+                        </Button>
+                        <Button
+                          v-else-if="canOpenArchivalAreaDocument(document)"
+                          variant="outline"
+                          size="icon"
+                          class="size-8"
+                          disabled
+                          title="Documento restringido"
+                          aria-label="Documento restringido"
+                          @click.stop
+                        >
+                          <Icon name="i-lucide-lock" class="size-4" />
+                        </Button>
+                        <a
+                          v-if="(canDownload || document.is_shortcut) && document.can_download_content !== false && document.download_url"
+                          :href="document.download_url"
+                          class="inline-flex"
+                          title="Descargar"
+                          aria-label="Descargar"
+                          @click.stop
+                        >
+                          <Button variant="outline" size="icon" class="size-8">
+                            <Icon name="i-lucide-download" class="size-4" />
+                          </Button>
+                        </a>
+                        <Button
+                          v-if="!document.is_shortcut && document.confidentiality_level === 'public' && document.archival_file_id && document.archival_file_document_id && (canUpload || canUploadTalentFile)"
+                          variant="outline"
+                          size="icon"
+                          class="size-8"
+                          title="Compartir con otras áreas"
+                          aria-label="Compartir con otras áreas"
+                          @click.stop="shareTarget = document"
+                        >
+                          <Icon name="i-lucide-share-2" class="size-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -902,6 +916,7 @@ function formatBytes(size?: number): string {
               :org-unit-id="orgUnitId"
               :archival-file-id="targetUploadFileId"
               :default-doc-type-id="currentDocTypeId"
+              :share-allowed="currentTypeIsPublic"
               @uploaded="emit('uploaded')"
             />
           </div>
@@ -923,6 +938,7 @@ function formatBytes(size?: number): string {
       :document-type-name="currentNode.name"
       :retention="currentNode.retention"
       :publishable-to-library="Boolean(currentNode.doc_series_publishable_to_institutional_library)"
+      :share-allowed="currentTypeIsPublic"
       :parent-archival-file-id="talentParentArchivalFileId"
       @update:open="manualFolderOpen = $event"
       @created="onManualFolderCreated"
