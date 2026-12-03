@@ -216,6 +216,14 @@ export interface ArchivalFileSourceFiling {
   metadata_fields?: ArchivalTreeMetadataField[]
 }
 
+export interface ArchivalDocumentSharePlacement {
+  id: number
+  org_unit_name?: string | null
+  series_label?: string | null
+  subseries_label?: string | null
+  document_type_label?: string | null
+}
+
 export interface ArchivalDocumentOriginalLocation {
   archival_file_id?: number | null
   file_number?: string | null
@@ -251,6 +259,7 @@ export interface ArchivalFileTreeNode {
   doc_document_type_name?: string
   confidentiality_level?: 'public' | 'restricted' | 'internal_by_area' | null
   allow_sharing?: boolean
+  shared_with?: ArchivalDocumentSharePlacement[]
   doc_series_code?: string | null
   doc_series_publishable_to_institutional_library?: boolean
   version_number?: number

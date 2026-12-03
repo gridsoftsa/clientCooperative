@@ -62,6 +62,7 @@ const {
 } = useInlineFilePreview()
 const viewingDocumentId = ref<string | null>(null)
 const shareTarget = ref<ArchivalFileTreeNode | null>(null)
+const sharedWithTarget = ref<ArchivalFileTreeNode | null>(null)
 const originTarget = ref<ArchivalFileTreeNode | null>(null)
 
 const selectedNodeId = ref('')
@@ -749,6 +750,13 @@ function formatBytes(size?: number): string {
                           <Badge v-if="document.is_shortcut" variant="secondary" class="text-xs">
                             Acceso directo
                           </Badge>
+                          <Badge
+                            v-if="!document.is_shortcut && (document.shared_with?.length ?? 0) > 0"
+                            variant="secondary"
+                            class="text-xs"
+                          >
+                            Compartido
+                          </Badge>
                           <Badge v-if="document.version_number" variant="outline" class="text-xs">
                             v{{ document.version_number }}
                           </Badge>
@@ -806,7 +814,7 @@ function formatBytes(size?: number): string {
 
                     <div class="mt-3 space-y-2">
                       <div
-                        v-if="(canOpenExpediente && document.archival_file_id) || (document.is_shortcut && document.original_location && document.can_view_content !== false)"
+                        v-if="(canOpenExpediente && document.archival_file_id) || (document.is_shortcut && document.original_location && document.can_view_content !== false) || (!document.is_shortcut && (document.shared_with?.length ?? 0) > 0)"
                         class="flex items-stretch gap-2"
                       >
                         <Button
@@ -826,6 +834,15 @@ function formatBytes(size?: number): string {
                           @click.stop="originTarget = document"
                         >
                           Ver ubicación original
+                        </Button>
+                        <Button
+                          v-if="!document.is_shortcut && (document.shared_with?.length ?? 0) > 0"
+                          variant="outline"
+                          size="sm"
+                          class="h-auto min-h-8 flex-1 whitespace-normal px-2 py-1.5 text-center text-xs leading-snug"
+                          @click.stop="sharedWithTarget = document"
+                        >
+                          Ver con quién
                         </Button>
                       </div>
                       <div class="flex flex-wrap items-center gap-1.5">
@@ -942,6 +959,12 @@ function formatBytes(size?: number): string {
       :parent-archival-file-id="talentParentArchivalFileId"
       @update:open="manualFolderOpen = $event"
       @created="onManualFolderCreated"
+    />
+    <ArchivalDocumentSharedWithDialog
+      :open="sharedWithTarget != null"
+      :document-name="sharedWithTarget?.name"
+      :shares="sharedWithTarget?.shared_with ?? []"
+      @update:open="(value) => { if (!value) sharedWithTarget = null }"
     />
     <ArchivalDocumentShareDialog
       :open="shareTarget != null"

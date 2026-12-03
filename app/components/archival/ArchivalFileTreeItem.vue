@@ -43,6 +43,7 @@ const expanded = ref(depth.value < 2)
 const detailsExpanded = ref(false)
 const viewing = ref(false)
 const shareOpen = ref(false)
+const sharedWithOpen = ref(false)
 
 const hasChildren = computed(() => (props.node.children?.length ?? 0) > 0)
 const isDocument = computed(() => props.node.type === 'document' || props.node.type === 'document_reference')
@@ -208,6 +209,14 @@ function openExpediente() {
           Acceso directo
         </Badge>
         <Badge
+          v-if="isDocument && !node.is_shortcut && (node.shared_with?.length ?? 0) > 0"
+          variant="secondary"
+          class="text-[10px] sm:text-xs"
+          title="Este archivo tiene accesos directos en otras tablas de retención."
+        >
+          Compartido
+        </Badge>
+        <Badge
           v-if="node.is_reference"
           variant="secondary"
           class="text-[10px] sm:text-xs"
@@ -276,6 +285,18 @@ function openExpediente() {
             @click.stop="openDocumentView"
           >
             <Icon name="i-lucide-eye" class="size-3.5" />
+          </Button>
+          <Button
+            v-if="isDocument && !node.is_shortcut && (node.shared_with?.length ?? 0) > 0"
+            variant="ghost"
+            size="icon"
+            class="size-7"
+            type="button"
+            title="Ver con quién se compartió"
+            aria-label="Ver con quién se compartió"
+            @click.stop="sharedWithOpen = true"
+          >
+            <Icon name="i-lucide-users" class="size-3.5" />
           </Button>
           <Button
             v-if="canManageDocuments && isDocument && !node.is_shortcut && node.allow_sharing === true && documentFileId != null && documentId != null"
@@ -401,6 +422,11 @@ function openExpediente() {
       :file-id="documentFileId"
       :document-id="documentId"
       :exclude-document-type-id="node.doc_document_type_id"
+    />
+    <ArchivalDocumentSharedWithDialog
+      v-model:open="sharedWithOpen"
+      :document-name="node.name"
+      :shares="node.shared_with ?? []"
     />
   </div>
 </template>
