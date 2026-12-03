@@ -903,39 +903,40 @@ function formatBytes(size?: number): string {
                 </div>
               </section>
             </div>
-          </div>
-          </div>
 
-          <div
-            v-if="targetUploadFileId && (canUpload || canUploadTalentFile) && isArchivalAreaManualFolder(currentNode)"
-            class="max-h-[40%] shrink-0 overflow-y-auto overscroll-contain border-t bg-muted/20 p-4"
-          >
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p class="text-sm font-medium">
-                  Carpeta / expediente #{{ targetUploadFileId }}
-                </p>
-                <p class="text-xs text-muted-foreground">
-                  {{ currentNode?.name }}
-                </p>
+            <div
+              v-if="targetUploadFileId && (canUpload || canUploadTalentFile) && isArchivalAreaManualFolder(currentNode)"
+              class="mt-6 space-y-3"
+            >
+              <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-sm font-medium">
+                    Carpeta / expediente #{{ targetUploadFileId }}
+                  </p>
+                  <p class="text-xs text-muted-foreground">
+                    {{ currentNode?.name }}
+                  </p>
+                </div>
+                <Button
+                  v-if="canOpenExpediente"
+                  variant="outline"
+                  size="sm"
+                  class="shrink-0 self-start"
+                  @click="openExpediente(targetUploadFileId)"
+                >
+                  Abrir expediente completo
+                </Button>
               </div>
-              <Button
-                v-if="canOpenExpediente"
-                variant="outline"
-                size="sm"
-                @click="openExpediente(targetUploadFileId)"
-              >
-                Abrir expediente completo
-              </Button>
-            </div>
 
-            <ArchivalFileAreaDocumentUploadForm
-              :org-unit-id="orgUnitId"
-              :archival-file-id="targetUploadFileId"
-              :default-doc-type-id="currentDocTypeId"
-              :share-allowed="currentTypeAllowsSharing"
-              @uploaded="emit('uploaded')"
-            />
+              <ArchivalFileAreaDocumentUploadForm
+                :org-unit-id="orgUnitId"
+                :archival-file-id="targetUploadFileId"
+                :default-doc-type-id="currentDocTypeId"
+                :share-allowed="currentTypeAllowsSharing"
+                @uploaded="emit('uploaded')"
+              />
+            </div>
+          </div>
           </div>
         </div>
       </ResizablePanel>
