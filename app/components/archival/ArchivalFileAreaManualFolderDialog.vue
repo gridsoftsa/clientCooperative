@@ -285,27 +285,33 @@ async function submit() {
           </Button>
         </div>
 
-        <DocumentsDocumentAttachmentUploadCard
-          v-for="(row, index) in fileRows"
-          :key="index"
-          :label="fileRows.length === 1 ? 'Documento' : `Documento ${index + 1}`"
-          :removable="fileRows.length > 1"
-          :submit-attempted="submitAttempted"
-          :disabled="saving"
-          :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
-          :title="row.title"
-          :folio-start="row.folioStart"
-          :folio-end="row.folioEnd"
-          :file="row.file"
-          :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
-          :exclude-document-type-id="docDocumentTypeId"
-          :file-input-id="`area-manual-file-${index}`"
-          @update:title="row.title = $event"
-          @update:folio-start="row.folioStart = $event"
-          @update:folio-end="row.folioEnd = $event"
-          @update:file="row.file = $event"
-          @remove="removeFileRow(index)"
-        />
+        <div v-for="(row, index) in fileRows" :key="index" class="space-y-3">
+          <DocumentsDocumentAttachmentUploadCard
+            :label="fileRows.length === 1 ? 'Documento' : `Documento ${index + 1}`"
+            :removable="fileRows.length > 1"
+            :submit-attempted="submitAttempted"
+            :disabled="saving"
+            :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
+            :title="row.title"
+            :folio-start="row.folioStart"
+            :folio-end="row.folioEnd"
+            :file="row.file"
+            :show-trd-share="false"
+            :file-input-id="`area-manual-file-${index}`"
+            @update:title="row.title = $event"
+            @update:folio-start="row.folioStart = $event"
+            @update:folio-end="row.folioEnd = $event"
+            @update:file="row.file = $event"
+            @remove="removeFileRow(index)"
+          />
+
+          <ArchivalDocumentShareFields
+            v-if="row.file"
+            :track-file="row.file"
+            :exclude-document-type-id="docDocumentTypeId"
+            :disabled="saving"
+          />
+        </div>
 
         <div v-if="canComplete" class="space-y-2 rounded-lg border p-4">
           <Checkbox

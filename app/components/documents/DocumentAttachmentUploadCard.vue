@@ -21,6 +21,7 @@ const props = withDefaults(defineProps<{
   uploadConstraints?: DocumentUploadConstraints
   compact?: boolean
   excludeDocumentTypeId?: number | null
+  showTrdShare?: boolean
 }>(), {
   label: 'Documento',
   primary: false,
@@ -31,6 +32,7 @@ const props = withDefaults(defineProps<{
   uploadConstraints: () => VENTANILLA_FILING_UPLOAD_CONSTRAINTS,
   compact: false,
   excludeDocumentTypeId: null,
+  showTrdShare: true,
 })
 
 const emit = defineEmits<{
@@ -198,7 +200,7 @@ function onFileChange(event: Event) {
     </p>
 
     <ArchivalDocumentShareFields
-      v-if="file"
+      v-if="showTrdShare && file"
       class="mt-4"
       :track-file="file"
       :exclude-document-type-id="excludeDocumentTypeId"

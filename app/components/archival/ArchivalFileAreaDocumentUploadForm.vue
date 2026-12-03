@@ -125,11 +125,19 @@ async function handleUpload() {
       :disabled="uploading"
       :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
       :exclude-document-type-id="docTypeId ? Number(docTypeId) : null"
+      :show-trd-share="false"
       file-input-id="area-doc-file"
       @update:title="title = $event"
       @update:folio-start="folioStart = $event"
       @update:folio-end="folioEnd = $event"
       @update:file="fileInput = $event"
+    />
+
+    <ArchivalDocumentShareFields
+      v-if="fileInput"
+      :track-file="fileInput"
+      :exclude-document-type-id="docTypeId ? Number(docTypeId) : null"
+      :disabled="uploading"
     />
 
     <Button :disabled="uploading" @click="handleUpload">
