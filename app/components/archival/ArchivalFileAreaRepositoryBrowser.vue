@@ -104,9 +104,9 @@ const breadcrumb = computed(() => {
   return findArchivalTreePath(props.tree, currentNode.value.id) ?? [props.tree]
 })
 
-const currentTypeIsPublic = computed(() =>
-  breadcrumb.value.some(node => node.type === 'document_type' && node.confidentiality_level === 'public')
-  || currentNode.value?.confidentiality_level === 'public',
+const currentTypeAllowsSharing = computed(() =>
+  breadcrumb.value.some(node => node.type === 'document_type' && node.allow_sharing === true)
+  || currentNode.value?.allow_sharing === true,
 )
 
 const partitionedChildren = computed(() => {
@@ -870,7 +870,7 @@ function formatBytes(size?: number): string {
                           </Button>
                         </a>
                         <Button
-                          v-if="!document.is_shortcut && document.confidentiality_level === 'public' && document.archival_file_id && document.archival_file_document_id && (canUpload || canUploadTalentFile)"
+                          v-if="!document.is_shortcut && document.allow_sharing === true && document.archival_file_id && document.archival_file_document_id && (canUpload || canUploadTalentFile)"
                           variant="outline"
                           size="icon"
                           class="size-8"
@@ -916,7 +916,7 @@ function formatBytes(size?: number): string {
               :org-unit-id="orgUnitId"
               :archival-file-id="targetUploadFileId"
               :default-doc-type-id="currentDocTypeId"
-              :share-allowed="currentTypeIsPublic"
+              :share-allowed="currentTypeAllowsSharing"
               @uploaded="emit('uploaded')"
             />
           </div>
@@ -938,7 +938,7 @@ function formatBytes(size?: number): string {
       :document-type-name="currentNode.name"
       :retention="currentNode.retention"
       :publishable-to-library="Boolean(currentNode.doc_series_publishable_to_institutional_library)"
-      :share-allowed="currentTypeIsPublic"
+      :share-allowed="currentTypeAllowsSharing"
       :parent-archival-file-id="talentParentArchivalFileId"
       @update:open="manualFolderOpen = $event"
       @created="onManualFolderCreated"

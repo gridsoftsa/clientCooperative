@@ -250,6 +250,7 @@ export interface ArchivalFileTreeNode {
   doc_document_type_id?: number
   doc_document_type_name?: string
   confidentiality_level?: 'public' | 'restricted' | 'internal_by_area' | null
+  allow_sharing?: boolean
   doc_series_code?: string | null
   doc_series_publishable_to_institutional_library?: boolean
   version_number?: number

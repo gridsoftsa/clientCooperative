@@ -15,6 +15,8 @@ export interface CatalogConfidentialityPayload {
   level: DocumentConfidentialityLevel
   effective_level: DocumentConfidentialityLevel
   effective_source: 'series' | 'subseries' | 'document_type'
+  allow_sharing?: boolean
+  effective_allow_sharing?: boolean
   grants: ClassificationAccessGrantRow[]
   effective_grants: ClassificationAccessGrantRow[]
 }

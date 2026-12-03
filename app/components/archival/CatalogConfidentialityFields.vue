@@ -29,6 +29,7 @@ const options = ref<DocumentClassificationOptions | null>(null)
 const loading = ref(false)
 const inherited = ref(props.subjectType !== 'series')
 const level = ref<DocumentConfidentialityLevel>('internal_by_area')
+const allowSharing = ref(false)
 const grants = ref<ClassificationAccessGrantRow[]>([])
 const areaPicks = ref<AreaPick[]>([])
 const permissionByKey = ref<Record<string, { view: boolean, edit: boolean }>>({})
@@ -239,6 +240,9 @@ function syncGrantsFromPicks(): void {
 
 function hydrateFrom(payload?: CatalogConfidentialityPayload | null) {
   inherited.value = isSeries.value ? false : Boolean(payload?.inherited ?? true)
+  allowSharing.value = Boolean(payload?.inherited
+    ? payload.effective_allow_sharing
+    : (payload?.allow_sharing ?? payload?.effective_allow_sharing))
   level.value = payload?.inherited
     ? (payload.effective_level ?? 'internal_by_area')
     : (payload?.level ?? payload?.effective_level ?? 'internal_by_area')
@@ -358,15 +362,17 @@ function validate(): string | null {
 
 function toPayload(): {
   inherited: boolean
+  allow_sharing: boolean
   confidentiality_level?: DocumentConfidentialityLevel
   grants: Array<{ audience_type: ClassificationAudienceType, audience_id: number, permission: 'view' | 'edit' }>
 } {
   if (!isSeries.value && inherited.value) {
-    return { inherited: true, grants: [] }
+    return { inherited: true, allow_sharing: false, grants: [] }
   }
 
   return {
     inherited: false,
+    allow_sharing: allowSharing.value,
     confidentiality_level: level.value,
     grants: level.value === 'restricted'
       ? grants.value.map(grant => ({
@@ -400,6 +406,7 @@ defineExpose({ validate, toPayload })
       <p v-if="confidentiality?.inherited && !isSeries" class="text-xs text-muted-foreground">
         Hoy hereda de la {{ sourceLabel }}
         ({{ confidentiality.effective_level === 'public' ? 'público' : confidentiality.effective_level === 'restricted' ? 'restringido' : 'uso interno' }}).
+        Compartir con otras áreas está {{ confidentiality.effective_allow_sharing ? 'permitido' : 'desactivado' }}.
       </p>
 
       <Checkbox
@@ -431,6 +438,15 @@ defineExpose({ validate, toPayload })
             </span>
           </label>
         </RadioGroup>
+
+        <div class="space-y-1 rounded-md border bg-background p-3">
+          <Checkbox v-model="allowSharing">
+            Permitir compartir archivos y carpetas con otras áreas
+          </Checkbox>
+          <p class="pl-6 text-xs leading-snug text-muted-foreground">
+            Si está activo, desde esta serie, subserie o tipo se puede crear un acceso directo en otra tabla de retención. No cambia quién puede ver el archivo.
+          </p>
+        </div>
       </div>
 
       <div v-if="(isSeries || !inherited) && level === 'restricted'" class="space-y-3 rounded-md border bg-background p-3">
