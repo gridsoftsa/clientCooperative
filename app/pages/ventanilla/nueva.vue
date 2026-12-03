@@ -30,6 +30,7 @@ import {
   type DocumentAttachmentRow,
   validateDocumentAttachmentFolios,
 } from '~/utils/document-attachment-folio'
+import { appendRememberedIndexedTrdShares } from '~/utils/trd-document-shares'
 import {
   VENTANILLA_FILING_UPLOAD_CONSTRAINTS,
   validateDocumentUploadFile,
@@ -999,6 +1000,7 @@ async function submit() {
     fd.append(`files[${index}][file]`, row.file)
     fd.append(`files[${index}][title]`, row.title.trim() || row.file.name)
     appendDocumentFoliosToFormData(fd, index, row.folioStart, row.folioEnd)
+    appendRememberedIndexedTrdShares(fd, index, row.file)
     if (index === 0) {
       fd.append(`files[${index}][is_primary]`, '1')
     }

@@ -661,6 +661,11 @@ defineExpose({
                       · se reutilizará al guardar
                     </span>
                   </p>
+                  <ArchivalDocumentShareFields
+                    v-if="pendingFileFor(row.key)"
+                    class="mt-2"
+                    :track-file="pendingFileFor(row.key)"
+                  />
                   <p
                     v-else-if="rowMissingRequired(row)"
                     class="text-xs font-medium text-destructive"

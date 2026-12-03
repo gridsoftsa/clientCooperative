@@ -477,6 +477,10 @@ watch(
                       : 'Se subirá al guardar la solicitud'
                   }}
                 </span>
+                <ArchivalDocumentShareFields
+                  class="mt-2 w-full text-left"
+                  :track-file="pendingFileFor(row.key)"
+                />
                 <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
                   <button
                     type="button"

@@ -76,6 +76,7 @@ export function useArchivalCatalogApi() {
     subject_type: 'series' | 'subseries' | 'document_type'
     subject_id: number
     inherited?: boolean
+    allow_sharing?: boolean
     confidentiality_level?: DocumentConfidentialityLevel
     grants?: ClassificationAccessGrantRow[]
   }): Promise<CatalogConfidentialityPayload> {
@@ -95,6 +96,7 @@ export function useArchivalCatalogApi() {
       validate: () => string | null
       toPayload: () => {
         inherited: boolean
+        allow_sharing?: boolean
         confidentiality_level?: DocumentConfidentialityLevel
         grants?: ClassificationAccessGrantRow[]
       }
@@ -115,6 +117,7 @@ export function useArchivalCatalogApi() {
       subject_type: subjectType,
       subject_id: subjectId,
       inherited: payload.inherited,
+      allow_sharing: payload.allow_sharing,
       confidentiality_level: payload.confidentiality_level,
       grants: payload.grants,
     })

@@ -9,6 +9,7 @@ import {
   type DocumentAttachmentRow,
 } from '~/utils/document-attachment-folio'
 import { ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS } from '~/utils/document-upload-constraints'
+import { appendRememberedIndexedTrdShares } from '~/utils/trd-document-shares'
 import { formatArchivalRetentionPreview } from '~/utils/archival-area-repository'
 import { messageFromFetchError } from '~/utils/http-error-message'
 import { preventArchivalMultiselectDialogDismiss } from '~/composables/useArchivalMultiselect'
@@ -21,6 +22,7 @@ const props = defineProps<{
   retention?: ArchivalDocumentRetentionSummary | null
   publishableToLibrary?: boolean
   parentArchivalFileId?: number | null
+  shareAllowed?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -196,6 +198,7 @@ async function submit() {
       formData.append(`files[${index}][file]`, row.file)
       formData.append(`files[${index}][title]`, row.title.trim() || row.file.name)
       appendDocumentFoliosToFormData(formData, index, row.folioStart, row.folioEnd)
+      appendRememberedIndexedTrdShares(formData, index, row.file)
     })
 
     const res = await archivalApi.createAreaManualFolder(formData)
@@ -283,25 +286,33 @@ async function submit() {
           </Button>
         </div>
 
-        <DocumentsDocumentAttachmentUploadCard
-          v-for="(row, index) in fileRows"
-          :key="index"
-          :label="fileRows.length === 1 ? 'Documento' : `Documento ${index + 1}`"
-          :removable="fileRows.length > 1"
-          :submit-attempted="submitAttempted"
-          :disabled="saving"
-          :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
-          :title="row.title"
-          :folio-start="row.folioStart"
-          :folio-end="row.folioEnd"
-          :file="row.file"
-          :file-input-id="`area-manual-file-${index}`"
-          @update:title="row.title = $event"
-          @update:folio-start="row.folioStart = $event"
-          @update:folio-end="row.folioEnd = $event"
-          @update:file="row.file = $event"
-          @remove="removeFileRow(index)"
-        />
+        <div v-for="(row, index) in fileRows" :key="index" class="space-y-3">
+          <DocumentsDocumentAttachmentUploadCard
+            :label="fileRows.length === 1 ? 'Documento' : `Documento ${index + 1}`"
+            :removable="fileRows.length > 1"
+            :submit-attempted="submitAttempted"
+            :disabled="saving"
+            :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
+            :title="row.title"
+            :folio-start="row.folioStart"
+            :folio-end="row.folioEnd"
+            :file="row.file"
+            :show-trd-share="false"
+            :file-input-id="`area-manual-file-${index}`"
+            @update:title="row.title = $event"
+            @update:folio-start="row.folioStart = $event"
+            @update:folio-end="row.folioEnd = $event"
+            @update:file="row.file = $event"
+            @remove="removeFileRow(index)"
+          />
+
+          <ArchivalDocumentShareFields
+            v-if="shareAllowed && row.file"
+            :track-file="row.file"
+            :exclude-document-type-id="docDocumentTypeId"
+            :disabled="saving"
+          />
+        </div>
 
         <div v-if="canComplete" class="space-y-2 rounded-lg border p-4">
           <Checkbox

@@ -1913,6 +1913,11 @@ function formatFileSize(bytes: number): string {
                       {{ doc.file?.name ?? doc.original_name }}
                       <span v-if="doc.file" class="text-foreground/70">· {{ formatFileSize(doc.file.size) }}</span>
                     </p>
+                    <ArchivalDocumentShareFields
+                      v-if="doc.file"
+                      class="mt-2"
+                      :track-file="doc.file"
+                    />
                   </div>
                   <Button
                     v-if="canPreviewFreeDocument(doc)"

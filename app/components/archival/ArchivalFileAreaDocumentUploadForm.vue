@@ -5,12 +5,16 @@ import {
   validateDocumentAttachmentFolios,
 } from '~/utils/document-attachment-folio'
 import { ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS } from '~/utils/document-upload-constraints'
+import { appendRememberedTrdShares } from '~/utils/trd-document-shares'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   orgUnitId: number
   archivalFileId: number
   defaultDocTypeId?: number
-}>()
+  shareAllowed?: boolean
+}>(), {
+  shareAllowed: false,
+})
 
 const emit = defineEmits<{
   uploaded: []
@@ -70,6 +74,9 @@ async function handleUpload() {
       formData.append('title', title.value.trim())
     }
     appendSingleDocumentFoliosToFormData(formData, folioStart.value, folioEnd.value)
+    if (fileInput.value) {
+      appendRememberedTrdShares(formData, fileInput.value)
+    }
 
     const res = await archivalApi.uploadAreaDocument(formData)
     toast.success(res.message)
@@ -120,11 +127,20 @@ async function handleUpload() {
       :submit-attempted="submitAttempted"
       :disabled="uploading"
       :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
+      :exclude-document-type-id="docTypeId ? Number(docTypeId) : null"
+      :show-trd-share="false"
       file-input-id="area-doc-file"
       @update:title="title = $event"
       @update:folio-start="folioStart = $event"
       @update:folio-end="folioEnd = $event"
       @update:file="fileInput = $event"
+    />
+
+    <ArchivalDocumentShareFields
+      v-if="shareAllowed && fileInput"
+      :track-file="fileInput"
+      :exclude-document-type-id="docTypeId ? Number(docTypeId) : null"
+      :disabled="uploading"
     />
 
     <Button :disabled="uploading" @click="handleUpload">

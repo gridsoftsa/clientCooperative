@@ -53,6 +53,7 @@ import {
   selectValueToCreditoGarantiaFngBoolean,
 } from '~/constants/radicacion-credito-fng-yes-no'
 import { appendFileToFormData } from '~/utils/safe-upload-file-name'
+import { appendRememberedTrdShares } from '~/utils/trd-document-shares'
 
 definePageMeta({
   layout: 'default',
@@ -974,6 +975,7 @@ async function uploadAllDocuments(
       const fd = new FormData()
       fd.append('title', doc.title.trim())
       appendFileToFormData(fd, doc.file, 'adjunto')
+      appendRememberedTrdShares(fd, doc.file)
       appendRadicacionTrdToFormData(fd, doc)
       const res = await runDocumentUpload(
         `Deudor — adjunto: ${doc.title.trim()}`,
@@ -1028,6 +1030,7 @@ async function uploadAllDocuments(
         const fd = new FormData()
         fd.append('title', uploadTitle)
         appendFileToFormData(fd, file, 'auxiliar')
+        appendRememberedTrdShares(fd, file)
         fd.append('auxiliary_checklist', '1')
         fd.append('checklist_key', key)
         if (debtorApplicantId) {
@@ -1085,6 +1088,7 @@ async function uploadAllDocuments(
           const fdFng = new FormData()
           fdFng.append('title', uploadTitleFng)
           appendFileToFormData(fdFng, file, 'fng')
+          appendRememberedTrdShares(fdFng, file)
           fdFng.append('fng_checklist', '1')
           const resFng = await runDocumentUpload(
             `Deudor — documento FNG: ${labelFng}`,
@@ -1126,6 +1130,7 @@ async function uploadAllDocuments(
       const fd = new FormData()
       fd.append('title', doc.title.trim())
       appendFileToFormData(fd, doc.file, 'adjunto')
+      appendRememberedTrdShares(fd, doc.file)
       fd.append('applicant_id', String(applicantId))
       appendRadicacionTrdToFormData(fd, doc)
       const res = await runDocumentUpload(
@@ -1176,6 +1181,7 @@ async function uploadAllDocuments(
         const fdAux = new FormData()
         fdAux.append('title', uploadTitleCo)
         appendFileToFormData(fdAux, file, 'auxiliar-codeudor')
+        appendRememberedTrdShares(fdAux, file)
         fdAux.append('auxiliary_checklist', '1')
         fdAux.append('checklist_key', key)
         fdAux.append('applicant_id', String(applicantId))
@@ -1289,6 +1295,7 @@ async function saveCodeudor() {
         const fd = new FormData()
         fd.append('title', doc.title.trim())
         appendFileToFormData(fd, doc.file, 'adjunto')
+        appendRememberedTrdShares(fd, doc.file)
         fd.append('applicant_id', String(createdCoDebtor.applicant_id))
         appendRadicacionTrdToFormData(fd, doc)
         await runDocumentUpload(
@@ -1331,6 +1338,7 @@ async function saveCodeudor() {
           const fdAux = new FormData()
           fdAux.append('title', titleForAuxiliaryDocumentUpload(lbl))
           appendFileToFormData(fdAux, file, 'auxiliar-codeudor')
+          appendRememberedTrdShares(fdAux, file)
           fdAux.append('auxiliary_checklist', '1')
           fdAux.append('checklist_key', key)
           fdAux.append('applicant_id', String(createdCoDebtor.applicant_id))

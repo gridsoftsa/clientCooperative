@@ -20,6 +20,9 @@ import {
   type ArchivalFileDocTypeOption,
 } from '~/utils/archival-file-upload'
 import {
+  appendRememberedTrdShares,
+} from '~/utils/trd-document-shares'
+import {
   ARCHIVAL_MANUAL_UPLOAD_SOURCES,
   type ArchivalManualUploadSource,
 } from '~/constants/archival-document-sources'
@@ -184,6 +187,10 @@ const ocrEngineLabel = computed(() => ocrEngineDisplayLabel(ocrEngine.value))
 
 const selectedDocTypeLabel = computed(() =>
   docTypeOptions.value.find((o: ArchivalFileDocTypeOption) => o.id === docDocumentTypeId.value)?.label ?? '',
+)
+
+const selectedTypeAllowsSharing = computed(() =>
+  docTypeOptions.value.find((option: ArchivalFileDocTypeOption) => option.id === docDocumentTypeId.value)?.allowSharing === true,
 )
 
 const docTypeMultiselectOptions = computed(() =>
@@ -571,6 +578,7 @@ async function handleSubmit() {
   }
 
   appendSingleDocumentFoliosToFormData(fd, folioStart.value, folioEnd.value)
+  appendRememberedTrdShares(fd, selectedFile.value)
 
   if (archivalFileNodeId.value) {
     fd.append('archival_file_node_id', String(archivalFileNodeId.value))
@@ -853,6 +861,8 @@ onMounted(() => {
       :submit-attempted="submitAttempted"
       :disabled="uploading"
       :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
+      :exclude-document-type-id="docDocumentTypeId"
+      :show-trd-share="selectedTypeAllowsSharing"
       file-input-id="archival_upload_file"
       @update:title="title = $event"
       @update:folio-start="folioStart = $event"

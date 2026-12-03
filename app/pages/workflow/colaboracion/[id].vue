@@ -6,6 +6,7 @@ import {
   type DocumentAttachmentRow,
   validateDocumentAttachmentFolios,
 } from '~/utils/document-attachment-folio'
+import { appendRememberedIndexedTrdShares } from '~/utils/trd-document-shares'
 import { VENTANILLA_FILING_UPLOAD_CONSTRAINTS } from '~/utils/document-upload-constraints'
 import { extractApiErrorMessage } from '~/utils/workflow-task-ui'
 import { canPreviewDocumentInline } from '~/utils/document-preview'
@@ -139,6 +140,7 @@ function buildFormData(): FormData | null {
     fd.append('files[0][file]', attachment.value.file)
     fd.append('files[0][title]', attachment.value.title.trim() || attachment.value.file.name)
     appendDocumentFoliosToFormData(fd, 0, attachment.value.folioStart, attachment.value.folioEnd)
+    appendRememberedIndexedTrdShares(fd, 0, attachment.value.file)
   }
 
   return fd

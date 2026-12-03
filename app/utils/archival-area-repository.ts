@@ -13,6 +13,7 @@ const FOLDER_TYPES = new Set<ArchivalFileTreeNode['type']>([
 const DOCUMENT_TYPES = new Set<ArchivalFileTreeNode['type']>([
   'document',
   'document_reference',
+  'document_shortcut',
 ])
 
 export function isArchivalAreaFolderNode(node: ArchivalFileTreeNode): boolean {
@@ -62,6 +63,10 @@ export function archivalAreaNodeIcon(node: ArchivalFileTreeNode, open = false): 
     return open ? 'i-lucide-folder-open' : 'i-lucide-folder'
   }
 
+  if (node.type === 'document_shortcut' || node.is_shortcut) {
+    return 'i-lucide-file-symlink'
+  }
+
   if (node.type === 'document_reference') {
     return 'i-lucide-link-2'
   }
@@ -95,6 +100,8 @@ export function archivalAreaNodeTypeLabel(node: ArchivalFileTreeNode): string {
       return 'Carpeta'
     case 'document':
       return 'Documento'
+    case 'document_shortcut':
+      return 'Acceso directo'
     case 'document_reference':
       return 'Referencia'
     case 'file':
