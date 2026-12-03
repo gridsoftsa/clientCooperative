@@ -216,9 +216,19 @@ export interface ArchivalFileSourceFiling {
   metadata_fields?: ArchivalTreeMetadataField[]
 }
 
+export interface ArchivalDocumentOriginalLocation {
+  archival_file_id?: number | null
+  file_number?: string | null
+  file_title?: string | null
+  org_unit_id?: number | null
+  org_unit_name?: string | null
+  trd_path?: string | null
+  document_title?: string | null
+}
+
 export interface ArchivalFileTreeNode {
   id: string
-  type: 'file' | 'child_file' | 'folder' | 'document' | 'document_reference' | 'area' | 'series' | 'subseries' | 'document_type' | 'filing' | 'applicant'
+  type: 'file' | 'child_file' | 'folder' | 'document' | 'document_reference' | 'document_shortcut' | 'area' | 'series' | 'subseries' | 'document_type' | 'filing' | 'applicant'
   name: string
   children: ArchivalFileTreeNode[]
   archival_file_id?: number
@@ -259,6 +269,10 @@ export interface ArchivalFileTreeNode {
   workflow_stage_key?: string | null
   can_view_content?: boolean
   can_download_content?: boolean
+  is_shortcut?: boolean
+  shortcut_id?: number
+  view_url?: string | null
+  original_location?: ArchivalDocumentOriginalLocation | null
   retention?: ArchivalDocumentRetentionSummary | null
   publishable_to_institutional_library?: boolean
   is_institutional_published?: boolean

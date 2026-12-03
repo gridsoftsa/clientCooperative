@@ -20,6 +20,9 @@ import {
   type ArchivalFileDocTypeOption,
 } from '~/utils/archival-file-upload'
 import {
+  appendRememberedTrdShares,
+} from '~/utils/trd-document-shares'
+import {
   ARCHIVAL_MANUAL_UPLOAD_SOURCES,
   type ArchivalManualUploadSource,
 } from '~/constants/archival-document-sources'
@@ -571,6 +574,7 @@ async function handleSubmit() {
   }
 
   appendSingleDocumentFoliosToFormData(fd, folioStart.value, folioEnd.value)
+  appendRememberedTrdShares(fd, selectedFile.value)
 
   if (archivalFileNodeId.value) {
     fd.append('archival_file_node_id', String(archivalFileNodeId.value))
@@ -853,6 +857,7 @@ onMounted(() => {
       :submit-attempted="submitAttempted"
       :disabled="uploading"
       :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
+      :exclude-document-type-id="docDocumentTypeId"
       file-input-id="archival_upload_file"
       @update:title="title = $event"
       @update:folio-start="folioStart = $event"

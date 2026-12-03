@@ -48,10 +48,9 @@ export function useArchivalDocumentBlob() {
     }
   }
 
-  async function fetchDocumentViewBlob(fileId: number, documentId: number): Promise<Blob> {
+  async function fetchAuthenticatedBlob(url: string): Promise<Blob> {
     await ensureCsrfCookie()
 
-    const url = `${apiBase}/api/archival-files/${fileId}/documents/${documentId}/view`
     const response = await fetch(url, {
       method: 'GET',
       credentials: 'include',
@@ -80,6 +79,12 @@ export function useArchivalDocumentBlob() {
     return await response.blob()
   }
 
+  async function fetchDocumentViewBlob(fileId: number, documentId: number): Promise<Blob> {
+    const url = `${apiBase}/api/archival-files/${fileId}/documents/${documentId}/view`
+
+    return await fetchAuthenticatedBlob(url)
+  }
+
   function openBlobInNewTab(blob: Blob): void {
     if (import.meta.server) {
       return
@@ -104,6 +109,7 @@ export function useArchivalDocumentBlob() {
 
   return {
     fetchDocumentViewBlob,
+    fetchAuthenticatedBlob,
     openBlobInNewTab,
     viewDocumentInNewTab,
   }

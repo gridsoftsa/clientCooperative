@@ -9,6 +9,7 @@ import {
   type DocumentAttachmentRow,
 } from '~/utils/document-attachment-folio'
 import { ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS } from '~/utils/document-upload-constraints'
+import { appendRememberedIndexedTrdShares } from '~/utils/trd-document-shares'
 import { formatArchivalRetentionPreview } from '~/utils/archival-area-repository'
 import { messageFromFetchError } from '~/utils/http-error-message'
 import { preventArchivalMultiselectDialogDismiss } from '~/composables/useArchivalMultiselect'
@@ -196,6 +197,7 @@ async function submit() {
       formData.append(`files[${index}][file]`, row.file)
       formData.append(`files[${index}][title]`, row.title.trim() || row.file.name)
       appendDocumentFoliosToFormData(formData, index, row.folioStart, row.folioEnd)
+      appendRememberedIndexedTrdShares(formData, index, row.file)
     })
 
     const res = await archivalApi.createAreaManualFolder(formData)
@@ -295,6 +297,8 @@ async function submit() {
           :folio-start="row.folioStart"
           :folio-end="row.folioEnd"
           :file="row.file"
+          :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
+          :exclude-document-type-id="docDocumentTypeId"
           :file-input-id="`area-manual-file-${index}`"
           @update:title="row.title = $event"
           @update:folio-start="row.folioStart = $event"

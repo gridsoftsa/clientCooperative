@@ -5,6 +5,7 @@ import {
   validateDocumentAttachmentFolios,
 } from '~/utils/document-attachment-folio'
 import { ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS } from '~/utils/document-upload-constraints'
+import { appendRememberedTrdShares } from '~/utils/trd-document-shares'
 
 const props = defineProps<{
   orgUnitId: number
@@ -70,6 +71,9 @@ async function handleUpload() {
       formData.append('title', title.value.trim())
     }
     appendSingleDocumentFoliosToFormData(formData, folioStart.value, folioEnd.value)
+    if (fileInput.value) {
+      appendRememberedTrdShares(formData, fileInput.value)
+    }
 
     const res = await archivalApi.uploadAreaDocument(formData)
     toast.success(res.message)
@@ -120,6 +124,7 @@ async function handleUpload() {
       :submit-attempted="submitAttempted"
       :disabled="uploading"
       :upload-constraints="ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS"
+      :exclude-document-type-id="docTypeId ? Number(docTypeId) : null"
       file-input-id="area-doc-file"
       @update:title="title = $event"
       @update:folio-start="folioStart = $event"

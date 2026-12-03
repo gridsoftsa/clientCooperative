@@ -27,7 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const archivalApi = useArchivalFileApi()
-const { fetchDocumentViewBlob } = useArchivalDocumentBlob()
+const { fetchDocumentViewBlob, fetchAuthenticatedBlob } = useArchivalDocumentBlob()
 const {
   open: inlinePreviewOpen,
   title: inlinePreviewTitle,
@@ -42,6 +42,7 @@ const indentPx = computed(() => (props.compact ? 12 : 16) * depth.value + (props
 const expanded = ref(depth.value < 2)
 const detailsExpanded = ref(false)
 const viewing = ref(false)
+const shareOpen = ref(false)
 
 const hasChildren = computed(() => (props.node.children?.length ?? 0) > 0)
 const isDocument = computed(() => props.node.type === 'document' || props.node.type === 'document_reference')
@@ -100,7 +101,8 @@ const downloadHref = computed(() => {
     return null
   }
 
-  return archivalApi.documentDownloadUrl(documentFileId.value, documentId.value)
+  return props.node.download_url
+    ?? archivalApi.documentDownloadUrl(documentFileId.value, documentId.value)
 })
 
 const canViewDocument = computed(() =>
@@ -128,7 +130,9 @@ async function openDocumentView() {
   viewing.value = true
 
   try {
-    const blob = await fetchDocumentViewBlob(documentFileId.value, documentId.value)
+    const blob = props.node.view_url
+      ? await fetchAuthenticatedBlob(props.node.view_url)
+      : await fetchDocumentViewBlob(documentFileId.value, documentId.value)
     presentBlob(blob, props.node.name || 'documento', props.node.mime_type)
   }
   catch (error) {
@@ -195,6 +199,14 @@ function openExpediente() {
           :compact="compact"
         />
 
+        <Badge
+          v-if="node.is_shortcut"
+          variant="secondary"
+          class="text-[10px] sm:text-xs"
+          title="Acceso directo. El archivo permanece en su ubicación original."
+        >
+          Acceso directo
+        </Badge>
         <Badge
           v-if="node.is_reference"
           variant="secondary"
@@ -265,8 +277,19 @@ function openExpediente() {
           >
             <Icon name="i-lucide-eye" class="size-3.5" />
           </Button>
+          <Button
+            v-if="canManageDocuments && isDocument && !node.is_shortcut && documentFileId != null && documentId != null"
+            variant="ghost"
+            size="icon"
+            class="size-7"
+            type="button"
+            title="Compartir con otras áreas"
+            aria-label="Compartir con otras áreas"
+            @click.stop="shareOpen = true"
+          >
+            <Icon name="i-lucide-share-2" class="size-3.5" />
+          </Button>
           <a
-            v-if="canDownload && downloadHref"
             :href="downloadHref"
             class="inline-flex size-7 items-center justify-center rounded-md text-primary hover:bg-muted"
             title="Descargar"
@@ -372,6 +395,12 @@ function openExpediente() {
       :title="inlinePreviewTitle"
       :preview-url="inlinePreviewUrl"
       :preview-kind="inlinePreviewKind"
+    />
+    <ArchivalDocumentShareDialog
+      v-model:open="shareOpen"
+      :file-id="documentFileId"
+      :document-id="documentId"
+      :exclude-document-type-id="node.doc_document_type_id"
     />
   </div>
 </template>

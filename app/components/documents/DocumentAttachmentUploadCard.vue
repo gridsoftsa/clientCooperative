@@ -20,6 +20,7 @@ const props = withDefaults(defineProps<{
   fileInputId?: string
   uploadConstraints?: DocumentUploadConstraints
   compact?: boolean
+  excludeDocumentTypeId?: number | null
 }>(), {
   label: 'Documento',
   primary: false,
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<{
   disabled: false,
   uploadConstraints: () => VENTANILLA_FILING_UPLOAD_CONSTRAINTS,
   compact: false,
+  excludeDocumentTypeId: null,
 })
 
 const emit = defineEmits<{
@@ -194,6 +196,14 @@ function onFileChange(event: Event) {
     <p v-if="folioRangeInvalid" class="mt-2 text-xs text-amber-700 dark:text-amber-300">
       El folio final debe ser mayor o igual al folio inicial.
     </p>
+
+    <ArchivalDocumentShareFields
+      v-if="file"
+      class="mt-4"
+      :track-file="file"
+      :exclude-document-type-id="excludeDocumentTypeId"
+      :disabled="disabled"
+    />
 
     <div class="mt-4">
       <input

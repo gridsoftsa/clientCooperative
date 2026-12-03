@@ -2,6 +2,7 @@
 import type { TalentPartyDocumentTypeFolder } from '~/types/talent-party'
 import { toast } from 'vue-sonner'
 import { appendFileToFormData } from '~/utils/safe-upload-file-name'
+import { appendRememberedTrdShares } from '~/utils/trd-document-shares'
 
 const props = withDefaults(defineProps<{
   partyId: number
@@ -60,6 +61,7 @@ async function upload() {
     body.append('title', title.value.trim() || file.value.name)
     body.append('folio_start', String(start))
     body.append('folio_end', String(end))
+    appendRememberedTrdShares(body, file.value)
     const response = await talentApi.uploadDocument(props.partyId, body)
     toast.success(response.message || 'Archivo cargado.')
     title.value = ''
@@ -143,6 +145,13 @@ async function upload() {
           />
         </div>
       </div>
+      <ArchivalDocumentShareFields
+        v-if="file"
+        class="mt-3"
+        :track-file="file"
+        :exclude-document-type-id="documentType.id"
+        :disabled="saving"
+      />
       <Button
         type="button"
         class="mt-3"

@@ -14,6 +14,7 @@ import {
   type DocumentAttachmentRow,
   validateDocumentAttachmentFolios,
 } from '~/utils/document-attachment-folio'
+import { appendRememberedIndexedTrdShares } from '~/utils/trd-document-shares'
 import { VENTANILLA_FILING_UPLOAD_CONSTRAINTS } from '~/utils/document-upload-constraints'
 import { canPreviewDocumentInline } from '~/utils/document-preview'
 import type { VentanillaCatalogData, VentanillaFilingDetail, VentanillaFilingFileRow } from '~/types/ventanilla'
@@ -437,6 +438,7 @@ async function attachWorkflowFile() {
   fd.append('files[0][file]', workflowAttachment.value.file)
   fd.append('files[0][title]', workflowAttachment.value.title.trim() || workflowAttachment.value.file.name)
   appendDocumentFoliosToFormData(fd, 0, workflowAttachment.value.folioStart, workflowAttachment.value.folioEnd)
+  appendRememberedIndexedTrdShares(fd, 0, workflowAttachment.value.file)
 
   workflowAttachmentLoading.value = true
 

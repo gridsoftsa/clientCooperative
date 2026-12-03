@@ -52,7 +52,7 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const { hasPermission } = usePermissions()
-const { fetchDocumentViewBlob } = useArchivalDocumentBlob()
+const { fetchDocumentViewBlob, fetchAuthenticatedBlob } = useArchivalDocumentBlob()
 const {
   open: inlinePreviewOpen,
   title: inlinePreviewTitle,
@@ -61,6 +61,8 @@ const {
   presentBlob,
 } = useInlineFilePreview()
 const viewingDocumentId = ref<string | null>(null)
+const shareTarget = ref<ArchivalFileTreeNode | null>(null)
+const originTarget = ref<ArchivalFileTreeNode | null>(null)
 
 const selectedNodeId = ref('')
 const folderHistory = ref<string[]>([])
@@ -327,7 +329,9 @@ async function openDocumentView(document: ArchivalFileTreeNode) {
   viewingDocumentId.value = document.id
 
   try {
-    const blob = await fetchDocumentViewBlob(document.archival_file_id, documentId)
+    const blob = document.view_url
+      ? await fetchAuthenticatedBlob(document.view_url)
+      : await fetchDocumentViewBlob(document.archival_file_id, documentId)
     presentBlob(blob, document.name || 'documento', document.mime_type)
   }
   catch (error) {
@@ -737,6 +741,9 @@ function formatBytes(size?: number): string {
                           <Badge v-if="document.is_reference" variant="secondary" class="text-xs">
                             Referencia
                           </Badge>
+                          <Badge v-if="document.is_shortcut" variant="secondary" class="text-xs">
+                            Acceso directo
+                          </Badge>
                           <Badge v-if="document.version_number" variant="outline" class="text-xs">
                             v{{ document.version_number }}
                           </Badge>
@@ -830,7 +837,7 @@ function formatBytes(size?: number): string {
                         <Icon name="i-lucide-lock" class="size-4" />
                       </Button>
                       <a
-                        v-if="canDownload && document.can_download_content !== false && document.download_url"
+                        v-if="(canDownload || document.is_shortcut) && document.can_download_content !== false && document.download_url"
                         :href="document.download_url"
                         class="inline-flex"
                         title="Descargar"
@@ -841,6 +848,25 @@ function formatBytes(size?: number): string {
                           <Icon name="i-lucide-download" class="size-4" />
                         </Button>
                       </a>
+                      <Button
+                        v-if="document.is_shortcut && document.original_location && document.can_view_content !== false"
+                        variant="outline"
+                        size="sm"
+                        @click.stop="originTarget = document"
+                      >
+                        Ver ubicación original
+                      </Button>
+                      <Button
+                        v-if="!document.is_shortcut && document.archival_file_id && document.archival_file_document_id && (canUpload || canUploadTalentFile)"
+                        variant="ghost"
+                        size="icon"
+                        class="size-8"
+                        title="Compartir con otras áreas"
+                        aria-label="Compartir con otras áreas"
+                        @click.stop="shareTarget = document"
+                      >
+                        <Icon name="i-lucide-share-2" class="size-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -901,5 +927,35 @@ function formatBytes(size?: number): string {
       @update:open="manualFolderOpen = $event"
       @created="onManualFolderCreated"
     />
+    <ArchivalDocumentShareDialog
+      :open="shareTarget != null"
+      :file-id="shareTarget?.archival_file_id ?? null"
+      :document-id="shareTarget?.archival_file_document_id ?? null"
+      :exclude-document-type-id="shareTarget?.doc_document_type_id"
+      @update:open="(value) => { if (!value) shareTarget = null }"
+      @shared="emit('uploaded')"
+    />
+    <Dialog :open="originTarget != null" @update:open="(value) => { if (!value) originTarget = null }">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Ubicación original</DialogTitle>
+          <DialogDescription>
+            El acceso directo no copia el archivo. Esta es la tabla y el expediente donde está guardado.
+          </DialogDescription>
+        </DialogHeader>
+        <div v-if="originTarget?.original_location" class="space-y-2 text-sm">
+          <p><span class="text-muted-foreground">Área:</span> {{ originTarget.original_location.org_unit_name || 'Sin área' }}</p>
+          <p><span class="text-muted-foreground">TRD:</span> {{ originTarget.original_location.trd_path || 'Sin ruta' }}</p>
+          <p><span class="text-muted-foreground">Expediente:</span> {{ originTarget.original_location.file_number || originTarget.original_location.file_title }}</p>
+          <Button
+            v-if="originTarget.original_location.archival_file_id && canOpenExpediente"
+            variant="outline"
+            @click="openExpediente(originTarget.original_location.archival_file_id)"
+          >
+            Abrir expediente original
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>

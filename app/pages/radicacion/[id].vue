@@ -46,6 +46,7 @@ import {
   titleForApproverEntityDocumentUpload,
 } from '~/constants/documentation-approver-entity-checklist'
 import { appendFileToFormData } from '~/utils/safe-upload-file-name'
+import { appendRememberedTrdShares } from '~/utils/trd-document-shares'
 import {
   coerceApplicantId,
   collectChecklistDocumentIds,
@@ -2256,6 +2257,7 @@ async function flushDebtorAuxiliaryDocumentUploads(): Promise<void> {
     const fd = new FormData()
     fd.append('title', titleForAuxiliaryDocumentUpload(label))
     appendFileToFormData(fd, file, 'auxiliar')
+    appendRememberedTrdShares(fd, file)
     fd.append('checklist_key', key)
     const res = await $api<{ data: unknown }>(
       `/credit-applications/${applicationId}/documents?auxiliary_checklist=1`,
@@ -2327,6 +2329,7 @@ async function flushDebtorInsurabilityDocumentUploads(): Promise<void> {
     const fd = new FormData()
     fd.append('title', titleForInsurabilityDocumentUpload(label))
     appendFileToFormData(fd, file, 'asegurabilidad')
+    appendRememberedTrdShares(fd, file)
     fd.append('checklist_key', key)
     const res = await $api<{ data: unknown }>(
       `/credit-applications/${applicationId}/documents?insurability_checklist=1`,
@@ -2398,6 +2401,7 @@ async function flushDebtorFngDocumentUploads(): Promise<void> {
     const fd = new FormData()
     fd.append('title', titleForFngDocumentUpload(label))
     appendFileToFormData(fd, file, 'fng')
+    appendRememberedTrdShares(fd, file)
     fd.append('fng_checklist', '1')
     fd.append('checklist_key', key)
     const res = await $api<{ data: unknown }>(
@@ -2470,6 +2474,7 @@ async function flushDebtorApproverEntityDocumentUploads(): Promise<void> {
     const fd = new FormData()
     fd.append('title', titleForApproverEntityDocumentUpload(label))
     appendFileToFormData(fd, file, 'ente-aprobador')
+    appendRememberedTrdShares(fd, file)
     fd.append('checklist_key', key)
     const res = await $api<{ data: unknown }>(
       `/credit-applications/${applicationId}/documents?approver_entity_checklist=1`,
@@ -2548,6 +2553,7 @@ async function flushCodeudorAuxiliaryDocumentUploads(applicantId: number): Promi
     const fd = new FormData()
     fd.append('title', titleForAuxiliaryDocumentUpload(label))
     appendFileToFormData(fd, file, 'auxiliar-codeudor')
+    appendRememberedTrdShares(fd, file)
     fd.append('applicant_id', String(applicantId))
     fd.append('checklist_key', key)
     const res = await $api<{ data: unknown }>(
