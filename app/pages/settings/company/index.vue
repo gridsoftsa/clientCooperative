@@ -10,7 +10,7 @@ definePageMeta({
 
 const { $api, $csrf } = useNuxtApp()
 const config = useRuntimeConfig()
-const { hasPermission } = usePermissions()
+const { hasPermission: _hasPermission } = usePermissions()
 
 const company = ref<Company | null>(null)
 const loading = ref(false)

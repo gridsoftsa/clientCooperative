@@ -25,7 +25,7 @@
  *   permissionsAll: ['settings_ver', 'plantillas_ver']
  * })
  */
-export default defineNuxtRouteMiddleware(async (to, from) => {
+export default defineNuxtRouteMiddleware(async (to, _from) => {
   // Skip on server
   if (import.meta.server) {
     return

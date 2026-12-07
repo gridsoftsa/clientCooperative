@@ -29,9 +29,9 @@ const pagination = ref({
   total: 0
 })
 
-const canCreate = computed(() => hasPermission('roles_crear'))
-const canEdit = computed(() => hasPermission('roles_editar'))
-const canDelete = computed(() => hasPermission('roles_eliminar'))
+const _canCreate = computed(() => hasPermission('roles_crear'))
+const _canEdit = computed(() => hasPermission('roles_editar'))
+const _canDelete = computed(() => hasPermission('roles_eliminar'))
 
 async function fetchRoles() {
   loading.value = true

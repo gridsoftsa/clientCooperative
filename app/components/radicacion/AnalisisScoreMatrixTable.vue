@@ -47,7 +47,7 @@ function scoreMatrixValidationError(): string | null {
   )
 }
 
-function emitLines(): void {
+function _emitLines(): void {
   const err = scoreMatrixValidationError()
   if (err) {
     toast.error(err)

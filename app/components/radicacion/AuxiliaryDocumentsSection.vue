@@ -349,8 +349,8 @@ async function removeUploaded(key: string): Promise<void> {
 }
 
 function safeInputId(key: string, index: number): string {
-  const slug = key.replace(/[^a-zA-Z0-9_-]/g, '_')
-  const scope = String(applicantIdForDocs() ?? props.applicant.document_number ?? 'new').replace(/[^a-zA-Z0-9_-]/g, '_')
+  const slug = key.replace(/[^\w-]/g, '_')
+  const scope = String(applicantIdForDocs() ?? props.applicant.document_number ?? 'new').replace(/[^\w-]/g, '_')
   return `aux_doc_${scope}_${index}_${slug}`
 }
 
@@ -387,7 +387,7 @@ function triggerAuxiliaryFileInput(key: string, idx: number): void {
 }
 
 /** Safari iOS no abre bien el file picker si hay `<button>`/`<a>` dentro de `<label for="file">`; usamos click programático en la zona. */
-function onAuxiliaryUploadZoneActivate(key: string, idx: number, event?: MouseEvent | KeyboardEvent): void {
+function _onAuxiliaryUploadZoneActivate(key: string, idx: number, event?: MouseEvent | KeyboardEvent): void {
   if (uploadBlockedForKey(key)) {
     return
   }

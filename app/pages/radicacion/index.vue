@@ -69,7 +69,7 @@ function verRadicacionListPrefersDocumentActionsIcon(app: { status?: string, doc
   }
   return false
 }
-const isAnalista = computed(() => hasRole('analista'))
+const _isAnalista = computed(() => hasRole('analista'))
 const isGerencia = computed(() => hasRole('gerencia') || hasPermission('radicacion_gerencia_decidir'))
 const statusDatePermissions = [
   'radicacion_analisis_ver',

@@ -1626,7 +1626,7 @@ function openSubmitDirectorDialog() {
   submitDirectorDialogOpen.value = true
 }
 
-async function submitToDirectorReview() {
+async function _submitToDirectorReview() {
   if (saving.value) return
   saving.value = true
   try {

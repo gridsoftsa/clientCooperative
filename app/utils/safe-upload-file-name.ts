@@ -70,7 +70,7 @@ export function safeClientUploadFileName(file: File, fallbackBase = 'documento')
   }
   const fromMime = inferExtensionFromMime(file.type || '')
   const ext = fromMime ?? 'pdf'
-  const base = fallbackBase.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').slice(0, 80) || 'documento'
+  const base = fallbackBase.replace(/[^\w-]/g, '_').replace(/_+/g, '_').slice(0, 80) || 'documento'
   return `${base}.${ext}`
 }
 

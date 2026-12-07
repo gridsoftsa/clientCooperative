@@ -4,6 +4,7 @@ import PasswordInput from '~/components/PasswordInput.vue'
 import { PASSWORD_REQUIREMENTS, validateRobustPassword } from '~/utils/password'
 
 const { $api, $csrf } = useNuxtApp()
+// eslint-disable-next-line unused-imports/no-unused-vars -- `user` se usa como tipo en la respuesta de /auth/profile
 const { user, refetchUserSilently } = useAuth()
 const { hasPermission } = usePermissions()
 

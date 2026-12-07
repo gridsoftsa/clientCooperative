@@ -320,7 +320,7 @@ const emptyCodeudor = (): ApplicantForm => cloneApplicantForm({
   financial_info: {},
 })
 
-function addCoDebtor() {
+function _addCoDebtor() {
   form.value.co_debtors.push(emptyCodeudor())
 }
 
@@ -458,7 +458,7 @@ function setActivityTemplates(val: ActivityTemplateData[]): void {
   setActivityTemplatesFor(form.value.debtor, val)
 }
 
-function ensureFinancialInfo() {
+function _ensureFinancialInfo() {
   const d = form.value.debtor
   if (!d.financial_info || typeof d.financial_info !== 'object') {
     d.financial_info = {}
@@ -801,7 +801,7 @@ const {
   draftId,
   saveStatus,
   lastSavedAt,
-  hasLocalDraft,
+  hasLocalDraft: _hasLocalDraft,
   flushSave,
 } = useAutoSaveCreditApplication(form, {
   canCreate: canCreateDraft,
@@ -1532,7 +1532,7 @@ function prevStep() {
   if (currentStep.value > 1) currentStep.value--
 }
 
-function selectMode(m: 'deudor' | 'codeudor') {
+function _selectMode(m: 'deudor' | 'codeudor') {
   mode.value = m
   currentStep.value = 1
   existingApplication.value = null

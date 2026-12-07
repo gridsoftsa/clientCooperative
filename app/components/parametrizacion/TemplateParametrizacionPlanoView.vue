@@ -110,7 +110,7 @@ function templateHasCategories(templateKey: string): boolean {
   return TEMPLATES_WITH_CATEGORIES.includes(templateKey)
 }
 
-function getRecordsForTemplate(templateKey: string, productKey: string | null): FlatDataRecord | undefined {
+function _getRecordsForTemplate(templateKey: string, productKey: string | null): FlatDataRecord | undefined {
   return templateData.value[templateKey]?.find(r =>
     (r.product_key === null && productKey === null) || r.product_key === productKey,
   )

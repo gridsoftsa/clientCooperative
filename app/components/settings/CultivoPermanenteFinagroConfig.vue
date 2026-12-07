@@ -3,7 +3,7 @@
  * Tabla FINAGRO dinámica: rangos de edad configurables por producto.
  * Cacao: Año 1, 2, 3, 4, 5-17, 18-20. Café: Año 1, 2, 3, 4, 5-7, 8 y 9.
  */
-import { formatDecimalDisplay, onKeydownPesosOnly, useDecimalDraft } from '~/composables/usePesosFormat'
+import { onKeydownPesosOnly, useDecimalDraft } from '~/composables/usePesosFormat'
 
 const decimalDraft = useDecimalDraft()
 

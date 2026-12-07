@@ -9,7 +9,7 @@ import {
   AVES_MORTALITY_PCT,
   getAvesCostBreakdownFieldKeys,
 } from '~/constants/aves-cost-breakdown'
-import { formatDecimalDisplay, onKeydownPesosOnly, useDecimalDraft } from '~/composables/usePesosFormat'
+import { onKeydownPesosOnly, useDecimalDraft } from '~/composables/usePesosFormat'
 
 const decimalDraft = useDecimalDraft()
 

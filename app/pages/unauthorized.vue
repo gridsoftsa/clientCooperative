@@ -4,7 +4,7 @@ definePageMeta({
 })
 
 // const { t } = useI18n() // Temporalmente deshabilitado
-const { user } = useAuth()
+const { user: _user } = useAuth()
 const { goBack } = useNavigationBack(() => {
   const { hasPermission } = usePermissions()
   return hasPermission('dashboard_ver') ? '/' : '/radicacion'

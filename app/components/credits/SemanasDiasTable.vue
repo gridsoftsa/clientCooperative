@@ -88,7 +88,7 @@ const totalDiasVenta = computed(() => {
   return sum
 })
 
-const ventaSemanal = computed(() => totalSemanasVenta.value + totalDiasVenta.value)
+const _ventaSemanal = computed(() => totalSemanasVenta.value + totalDiasVenta.value)
 
 const semanasMesDisplay = computed(() => {
   const v = props.formData.semanas_mes ?? props.formData.semanas_mes_default
@@ -188,7 +188,7 @@ function aplicarDiaCantidad(cantidadKey: string, el: HTMLInputElement) {
     return
   }
 
-  let solicitado = Math.min(toIntCantidad(Number(soloDigitos)), MAX_DIAS_SEMANA_TOTAL)
+  const solicitado = Math.min(toIntCantidad(Number(soloDigitos)), MAX_DIAS_SEMANA_TOTAL)
   const otros = sumDiasOtros(cantidadKey)
   const topePorSuma = Math.max(0, MAX_DIAS_SEMANA_TOTAL - otros)
   const finalVal = Math.min(solicitado, topePorSuma)
