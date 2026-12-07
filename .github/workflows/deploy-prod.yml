@@ -1,0 +1,168 @@
+# =============================================================================
+# Despliegue continuo a PRODUCCIÓN (servidor GD) — clientCooperative
+#
+# Qué hace: en cada push a main (o lanzándolo a mano) se conecta por SSH al
+# servidor y ejecuta scripts/ci-deploy.sh (enviado por stdin desde ESTE commit):
+# lock compartido con apiCooperative → pre-chequeos → git merge --ff-only
+# → ./deploy.sh → salud del cliente y del API → rollback automático si falla.
+# Detalle: DESPLIEGUE-CONTINUO.md
+# Nota: no espera al workflow de lint (ci.yml); ambos corren en paralelo.
+#
+# Secretos requeridos (Settings → Secrets and variables → Actions):
+#   PROD_SSH_HOST         IP o host del servidor
+#   PROD_SSH_USER         usuario SSH (ubuntu)
+#   PROD_SSH_KEY          llave privada ed25519 dedicada (sin passphrase)
+#   PROD_SSH_KNOWN_HOSTS  línea(s) de known_hosts con la host key fijada
+#
+# Orden de activación:
+#   1. Llave pública en /home/ubuntu/.ssh/authorized_keys del servidor
+#      (comentario github-actions-prod-cooperative-deploy) y los 4 secretos.
+#   2. Árbol limpio en /home/ubuntu/www/clientCooperative (rama main).
+#   3. Mergear este archivo a main: ESE MERGE YA DISPARA un despliegue real.
+#      (Opcional antes: lanzar a mano con «dry_run» marcado para validar).
+#
+# Cómo desactivar: Actions → «Deploy producción (main)» → «…» → Disable workflow
+#   (o `gh workflow disable deploy-prod.yml`). Cancelar un run en curso NO
+#   detiene el despliegue en el servidor: termina solo o hace rollback.
+# =============================================================================
+name: Deploy producción (main)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Solo verificar (no cambia nada en el servidor)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Mismo nombre en ambos repos. Ojo: GitHub aplica concurrency por repositorio;
+# la exclusión entre apiCooperative y clientCooperative la da el lock del servidor.
+concurrency:
+  group: deploy-prod-gd-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Desplegar clientCooperative en producción
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DEPLOY_REPO: clientCooperative
+    steps:
+      - name: Checkout (solo para scripts/ci-deploy.sh)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci-deploy.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Configurar SSH
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          PROD_SSH_KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in PROD_SSH_HOST PROD_SSH_USER PROD_SSH_KEY PROD_SSH_KNOWN_HOSTS; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Faltan secretos de Actions:$missing"
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          umask 077
+          # Sin echo: printf es builtin (no aparece en la lista de procesos). Se quitan \r por si se pegó desde Windows.
+          printf '%s\n' "${PROD_SSH_KEY//$'\r'/}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "${PROD_SSH_KNOWN_HOSTS//$'\r'/}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+            echo "::error::PROD_SSH_KEY no es una llave privada válida (o tiene passphrase)."
+            exit 1
+          fi
+          test -f scripts/ci-deploy.sh || { echo "::error::No existe scripts/ci-deploy.sh en este commit."; exit 1; }
+
+      - name: Desplegar en el servidor
+        id: deploy
+        env:
+          PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_ACTOR: ${{ github.actor }}
+          DEPLOY_DRY_RUN_INPUT: ${{ inputs.dry_run }}
+        run: |
+          set -uo pipefail
+          if ! printf '%s' "$DEPLOY_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::SHA inválido."
+            exit 1
+          fi
+          actor="$(printf '%s' "$DEPLOY_ACTOR" | tr -cd '[:alnum:]._-' | cut -c1-64)"
+          dry=0
+          if [ "$DEPLOY_DRY_RUN_INPUT" = "true" ]; then dry=1; fi
+          # Comando remoto con quoting seguro (%q); nada de interpolar contexto en el script.
+          printf -v remote_cmd 'DEPLOY_ACTOR=%q DEPLOY_DRY_RUN=%q bash -s -- %q %q' \
+            "${actor:-desconocido}" "$dry" "$DEPLOY_REPO" "$DEPLOY_SHA"
+          set +e
+          ssh -i ~/.ssh/deploy_key \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o BatchMode=yes \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=20 \
+            "$PROD_SSH_USER@$PROD_SSH_HOST" "$remote_cmd" < scripts/ci-deploy.sh
+          rc=$?
+          set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          case "$rc" in
+            0)   echo "Despliegue OK." ;;
+            10)  echo "::error::Despliegue abortado en pre-chequeos; NO se cambió nada en el servidor. Ver log." ;;
+            20)  echo "::error::Despliegue fallido; ver log; rollback automático aplicado y sano (sigue la versión anterior). Las migraciones ya ejecutadas NO se revierten." ;;
+            30)  echo "::error::Despliegue fallido; ver log; el rollback NO quedó sano: revisar el servidor YA (DESPLIEGUE-CONTINUO.md)." ;;
+            255) echo "::error::Fallo de SSH (conexión, llave o host key). Si se cortó a mitad, el despliegue sigue en el servidor: ver /home/ubuntu/www/.deploy-history.log y .deploy-logs/." ;;
+            *)   echo "::error::Despliegue fallido (código $rc); ver log; rollback según el log." ;;
+          esac
+          exit "$rc"
+
+      - name: Limpiar llave y resumen
+        if: always()
+        env:
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+          DEPLOY_RC: ${{ steps.deploy.outputs.rc }}
+          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_ACTOR: ${{ github.actor }}
+          DEPLOY_DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: |
+          rm -f ~/.ssh/deploy_key
+          case "${DEPLOY_RC:-}" in
+            0)  result="✅ Desplegado y sano" ;;
+            10) result="⛔ Abortado sin cambios (pre-chequeos)" ;;
+            20) result="↩️ Falló; rollback automático OK" ;;
+            30) result="🚨 Falló y el rollback NO quedó sano" ;;
+            "") result="⚠️ No se ejecutó el despliegue (estado: ${DEPLOY_OUTCOME:-desconocido}; ver paso «Configurar SSH»)" ;;
+            *)  result="❌ Falló (código $DEPLOY_RC)" ;;
+          esac
+          mode="real"
+          if [ "$DEPLOY_DRY_RUN_INPUT" = "true" ]; then mode="dry-run (solo lectura)"; fi
+          {
+            echo "### Deploy producción — $DEPLOY_REPO"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Commit | [\`${DEPLOY_SHA:0:7}\`]($COMMIT_URL) |"
+            echo "| Actor | $(printf '%s' "$DEPLOY_ACTOR" | tr -cd '[:alnum:]._-') |"
+            echo "| Modo | $mode |"
+            echo "| Resultado | $result |"
+          } >> "$GITHUB_STEP_SUMMARY"
