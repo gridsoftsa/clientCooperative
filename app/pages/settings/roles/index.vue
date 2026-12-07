@@ -3,6 +3,7 @@ import { toast } from 'vue-sonner'
 import type { Role, PaginatedRoles } from '~/types/role'
 import { formatPermissionDisplayName } from '~/constants/permission-labels'
 import { getRoleDisplayLabel, roleShowsSystemBadge } from '~/constants/role-labels'
+import { formatDateBogota } from '~/utils/format-datetime'
 
 definePageMeta({
   layout: 'default',
@@ -198,7 +199,7 @@ watch(searchQuery, () => {
                     </div>
                   </TableCell>
                   <TableCell>
-                    {{ new Date(role.created_at).toLocaleDateString() }}
+                    {{ formatDateBogota(role.created_at) }}
                   </TableCell>
                   <TableCell class="text-right">
                     <div class="flex justify-end gap-2">

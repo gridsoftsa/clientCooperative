@@ -43,6 +43,7 @@ import {
   classifyPuntajeTotalIFS,
   sumImprimirPuntajesPorSeccion,
 } from '~/utils/analisis-score-imprimir-totals'
+import { formatDateBogota } from '~/utils/format-datetime'
 import { totalIngresosRadicacionFormatted } from '~/utils/radicacion-financial-totals'
 import { aplicarEgresosCapacidadBloqueDesdeFinancialInfo } from '~/utils/radicacion-financial-egresos'
 import { aplicarActivosEmergenciaDesdeSolicitud, type ActivoPersonaKey } from '~/utils/radicacion-financial-activos'
@@ -266,11 +267,7 @@ function formatFechaAnalisisVista(iso: unknown): string {
   if (iso == null || iso === '') {
     return new Date().toLocaleDateString('es-CO')
   }
-  const d = new Date(String(iso))
-  if (Number.isNaN(d.getTime())) {
-    return new Date().toLocaleDateString('es-CO')
-  }
-  return d.toLocaleDateString('es-CO')
+  return formatDateBogota(String(iso), {}, new Date().toLocaleDateString('es-CO'))
 }
 
 /** Fecha de análisis (aprobación del analista o hoy). No usar created_at de la radicación. */

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 import type { Applicant, PaginatedApplicants } from '~/types/applicant'
+import { formatDateBogota } from '~/utils/format-datetime'
 import { appendFileToFormData } from '~/utils/safe-upload-file-name'
 
 definePageMeta({
@@ -34,7 +35,7 @@ const pagination = ref({
 })
 
 function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('es-CO', {
+  return formatDateBogota(dateStr, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

@@ -59,6 +59,7 @@ import {
   creditoGarantiaFngBooleanToSelectValue,
   selectValueToCreditoGarantiaFngBoolean,
 } from '~/constants/radicacion-credito-fng-yes-no'
+import { formatDateTimeBogota } from '~/utils/format-datetime'
 import { appendFileToFormData } from '~/utils/safe-upload-file-name'
 
 definePageMeta({
@@ -161,14 +162,7 @@ const showEditTraceability = computed((): boolean => {
 const returnTimelineExpanded = ref(true)
 
 function formatTraceabilityEventDate(iso: string | null | undefined): string {
-  if (!iso) {
-    return '-'
-  }
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) {
-    return '-'
-  }
-  return d.toLocaleString('es-CO')
+  return formatDateTimeBogota(iso, {}, '-')
 }
 
 function timelineEventStatusLabel(

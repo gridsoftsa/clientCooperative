@@ -6,6 +6,7 @@ import {
   getCreditApplicationStatusBadgeVariant,
   getCreditApplicationStatusLabel,
 } from '~/constants/credit-application-status'
+import { formatDateTimeBogota } from '~/utils/format-datetime'
 
 definePageMeta({
   middleware: 'permission',
@@ -144,14 +145,7 @@ function goToPage(page: number): void {
 }
 
 function formatCreatedAt(iso: string | null | undefined): string {
-  if (!iso) {
-    return '—'
-  }
-  try {
-    return new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
-  } catch {
-    return '—'
-  }
+  return formatDateTimeBogota(iso, { dateStyle: 'short', timeStyle: 'short' })
 }
 
 function debtorLine(row: DocumentationVaultListRow): string {
