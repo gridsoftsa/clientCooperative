@@ -31,6 +31,7 @@ import {
   RADICACION_OPTION_CATALOG_FIELD_LABELS,
 } from '~/constants/radicacion-catalog-templates'
 import { migrateAuxiliaryDocumentsFlatConfig } from '~/utils/auxiliary-documents-config'
+import { formatDateTimeBogota } from '~/utils/format-datetime'
 
 interface FlatDataRecord {
   id: number
@@ -300,7 +301,7 @@ function onAuxiliaryDocumentsChecklistField(payload: { key: string, value: unkno
           </Badge>
         </h4>
         <p class="text-xs text-muted-foreground">
-          Última actualización: {{ new Date(record.updated_at).toLocaleString('es-CO') }}
+          Última actualización: {{ formatDateTimeBogota(record.updated_at) }}
         </p>
       </div>
       <div v-if="canEdit || canDelete" class="flex gap-2">

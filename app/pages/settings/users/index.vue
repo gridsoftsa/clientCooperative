@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 import type { User, PaginatedUsers } from '~/types/user'
+import { formatDateBogota } from '~/utils/format-datetime'
 
 definePageMeta({
   layout: 'default',
@@ -204,7 +205,7 @@ watch(searchQuery, () => {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {{ new Date(user.created_at).toLocaleDateString() }}
+                    {{ formatDateBogota(user.created_at) }}
                   </TableCell>
                   <TableCell class="text-right">
                     <div class="flex justify-end gap-2">

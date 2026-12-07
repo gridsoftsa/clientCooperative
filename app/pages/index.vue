@@ -8,6 +8,7 @@ import {
   getCreditApplicationStatusLabel,
 } from '~/constants/credit-application-status'
 import CreditApplicationStatusBadges from '~/components/radicacion/CreditApplicationStatusBadges.vue'
+import { formatDateBogota } from '~/utils/format-datetime'
 
 /** Colores alineados con la gravedad del flujo (Unovis / CSS hex). */
 const STATUS_CHART_COLORS = [
@@ -156,16 +157,7 @@ function formatCurrency(value: number) {
 }
 
 function formatShortDate(iso: string | null) {
-  if (!iso) {
-    return '—'
-  }
-  try {
-    return new Intl.DateTimeFormat('es-CO', {
-      dateStyle: 'short',
-    }).format(new Date(iso))
-  } catch {
-    return iso
-  }
+  return formatDateBogota(iso, { dateStyle: 'short' })
 }
 
 function buildSummaryQuery(): Record<string, string> {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { formatDateTimeBogota } from '~/utils/format-datetime'
+
 // Página de auditoría protegida
 definePageMeta({
   layout: 'default',
@@ -84,13 +86,7 @@ function changePage(page: number) {
 }
 
 function formatWhen(value: string | null | undefined): string {
-  if (!value) {
-    return ''
-  }
-  return new Date(value).toLocaleString('es-CO', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
+  return formatDateTimeBogota(value, { dateStyle: 'medium', timeStyle: 'short' }, '')
 }
 
 function visibleChanges(activity: { changes?: Array<{ field: string, old: string | null, new: string | null }> }) {

@@ -10,6 +10,7 @@ import {
   statusEntryDateForColumn,
 } from '~/constants/credit-application-status'
 import { toast } from 'vue-sonner'
+import { formatDateTimeBogota } from '~/utils/format-datetime'
 
 definePageMeta({
   layout: 'default',
@@ -273,17 +274,7 @@ function formatCurrency(value: number) {
 }
 
 function formatCreatedAt(iso: string | null | undefined): string {
-  if (!iso) {
-    return '—'
-  }
-  try {
-    return new Intl.DateTimeFormat('es-CO', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(new Date(iso))
-  } catch {
-    return '—'
-  }
+  return formatDateTimeBogota(iso, { dateStyle: 'short', timeStyle: 'short' })
 }
 
 const deactivateSuccess = ref(false)

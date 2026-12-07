@@ -45,6 +45,7 @@ import {
   extractApproverEntityItemsFromCatalogResponse,
   titleForApproverEntityDocumentUpload,
 } from '~/constants/documentation-approver-entity-checklist'
+import { formatDateTimeBogota } from '~/utils/format-datetime'
 import { appendFileToFormData } from '~/utils/safe-upload-file-name'
 import {
   coerceApplicantId,
@@ -1227,10 +1228,7 @@ function fullName(a: any): string {
 }
 
 function formatEventDate(iso: string | null | undefined): string {
-  if (!iso) return '-'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '-'
-  return d.toLocaleString('es-CO')
+  return formatDateTimeBogota(iso, {}, '-')
 }
 
 async function handleDownloadPdf() {
