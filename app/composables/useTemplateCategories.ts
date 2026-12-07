@@ -31,7 +31,7 @@ export function useTemplateCategories() {
       const permanentes = res.data['cultivo-permanente'] ?? []
       const cicloCorto = res.data['cultivo-ciclo-corto'] ?? []
       const pecesTipos = res.data['peces-tilapia'] ?? []
-      const serviciosTipos = res.data['servicios'] ?? []
+      const serviciosTipos = res.data.servicios ?? []
       cultivoPermanenteOptions.value = permanentes.map((c) => ({ value: c.code, label: c.name }))
       cultivoCicloCortoOptions.value = cicloCorto.map((c) => ({ value: c.code, label: c.name }))
       pecesTipoOptions.value = pecesTipos.map((c) => ({ value: c.code, label: c.name }))

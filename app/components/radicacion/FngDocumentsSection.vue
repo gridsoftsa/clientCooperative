@@ -279,7 +279,7 @@ function formatFileSize(bytes: number): string {
 }
 
 function safeInputId(key: string, index: number): string {
-  const slug = key.replace(/[^a-zA-Z0-9_-]/g, '_')
+  const slug = key.replace(/[^\w-]/g, '_')
 
   return `fng_doc_${index}_${slug}`
 }

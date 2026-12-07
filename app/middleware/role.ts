@@ -19,14 +19,14 @@
  *   roles: 'admin|moderator'
  * })
  */
-export default defineNuxtRouteMiddleware((to, from) => {
+export default defineNuxtRouteMiddleware((to, _from) => {
   // Skip on server
   if (import.meta.server) {
     return
   }
 
   const { user } = useAuth()
-  const { hasRole, hasAnyRole, isAdmin } = usePermissions()
+  const { hasAnyRole, isAdmin } = usePermissions()
 
   // Si no hay usuario autenticado, redirigir a login
   if (!user.value) {

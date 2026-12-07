@@ -20,7 +20,7 @@ export const TIPO_VALOR_CUOTA_OPCIONES: Array<'Corriente' | 'Emergencia'> = ['Co
  * Debe resolverse antes de tomar un único «p.000» por decimal, porque
  * `Number("700.000")` en JS devuelve 700 y al sumar con 50.000.000 da 50.000.700.
  */
-const NUMERO_SOLO_MILES_PUNTOS_ES_CO = /^\d{1,3}(\.\d{3})+$/u
+const NUMERO_SOLO_MILES_PUNTOS_ES_CO = /^\d{1,3}(?:\.\d{3})+$/u
 
 export function parseNumeroFlexible(s: string): number | null {
   const t = s.trim().replace(/%+\s*$/u, '').trim()
@@ -51,8 +51,8 @@ export function parseMontoCop(s: string): number | null {
   }
   const t = t0
     .replace(/^\$?\s*/u, '')
-    .replace(/COP/ig, '')
-    .replace(/[\s\u00a0\u202f]+/g, '')
+    .replace(/COP/gi, '')
+    .replace(/\s+/g, '') // incluye espacios duros U+00A0 / U+202F
     .trim()
   return parseNumeroFlexible(t)
 }

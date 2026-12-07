@@ -10,7 +10,7 @@ definePageMeta({
 
 // const { t } = useI18n() // Temporalmente deshabilitado
 const { $api } = useNuxtApp()
-const { user } = useAuth()
+const { user: _user } = useAuth()
 
 const activities = ref<any[]>([])
 const loading = ref(false)

@@ -10,7 +10,7 @@ definePageMeta({
 
 const { $api } = useNuxtApp()
 const router = useRouter()
-const { hasPermission } = usePermissions()
+const { hasPermission: _hasPermission } = usePermissions()
 const deleteWithReason = useApiDeleteWithReason()
 const deleteSucursalDialogOpen = ref(false)
 const sucursalIdPendingDelete = ref<number | null>(null)

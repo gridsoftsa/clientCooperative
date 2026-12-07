@@ -26,7 +26,7 @@ const { user: authUser } = useAuth()
 const { hasRole, hasAnyRole, hasPermission, hasAnyPermission, isAdmin } = usePermissions()
 
 // Use authenticated user or fallback
-const user = computed(() => ({
+const _user = computed(() => ({
   name: authUser.value?.name || 'Usuario',
   email: authUser.value?.email || '',
   avatar: ''

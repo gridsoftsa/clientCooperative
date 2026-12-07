@@ -3557,7 +3557,7 @@ function validateLayoutSectionFields(
   }
 
   if (layout === 'transportePasajerosGastosTable') {
-    return
+    // Sin campos obligatorios que validar en este layout
   }
 }
 

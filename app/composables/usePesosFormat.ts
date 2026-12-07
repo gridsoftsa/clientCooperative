@@ -47,7 +47,8 @@ export function parseMontoCOPConSigno(s: string | undefined | null): number {
     return 0
   }
   let t = String(s).trim()
-  t = t.replace(/COP/ig, '').replace(/[\s\u00a0\u202f]+/g, '').trim()
+  // `\s` ya incluye los espacios duros U+00A0 y U+202F
+  t = t.replace(/COP/gi, '').replace(/\s+/g, '').trim()
   const neg = /^[\-\u2212\u2013\u2014]/.test(t)
   if (neg) {
     t = t.slice(1).trim()
@@ -84,8 +85,8 @@ export function filterPesosChars(input: string): string {
 export function parsePesosInput(input: string): number | undefined {
   const pre = String(input)
     .replace(/^\$?\s*/u, '')
-    .replace(/COP/ig, '')
-    .replace(/[\s\u00a0\u202f]+/g, '')
+    .replace(/COP/gi, '')
+    .replace(/\s+/g, '') // incluye espacios duros U+00A0 / U+202F
     .trim()
   const trimmed = filterPesosChars(pre).replace(/\s/g, '').trim()
   if (trimmed === '') return undefined
@@ -93,7 +94,7 @@ export function parsePesosInput(input: string): number | undefined {
   const intStr = (lastComma >= 0 ? trimmed.slice(0, lastComma) : trimmed).replace(/\./g, '')
   const decStr = lastComma >= 0 ? trimmed.slice(lastComma + 1).replace(/\D/g, '').slice(0, 2) : ''
   const combined = decStr ? `${intStr}.${decStr}` : intStr
-  if (!/^\d*\.?\d*$/.test(combined)) return undefined
+  if (!/^\d*(?:\.\d*)?$/.test(combined)) return undefined
   const num = parseFloat(combined || '0')
   return Number.isNaN(num) || num < 0 ? undefined : num
 }

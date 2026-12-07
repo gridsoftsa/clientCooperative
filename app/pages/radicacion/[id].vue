@@ -960,10 +960,10 @@ const allDocumentsMarkedReviewed = computed(() => {
     if (!Number.isFinite(id)) {
       return true
     }
-    if (useAux && auxIds.has(id) && !Boolean(d.is_reviewed)) {
+    if (useAux && auxIds.has(id) && !d.is_reviewed) {
       return false
     }
-    if (useFng && fngIds.has(id) && !Boolean(d.is_reviewed)) {
+    if (useFng && fngIds.has(id) && !d.is_reviewed) {
       return false
     }
     return true
@@ -1223,7 +1223,7 @@ function creditMortgageSummaryText(opts: unknown): string {
   return v === 'yes' ? 'Sí' : v === 'no' ? 'No' : '—'
 }
 
-function fullName(a: any): string {
+function _fullName(a: any): string {
   return [a.first_name, a.second_name, a.first_last_name, a.second_last_name].filter(Boolean).join(' ') || '-'
 }
 

@@ -10,11 +10,11 @@ import {
   CICLO_CORTO_COST_BREAKDOWN_DEFAULT,
   CICLO_CORTO_COST_BREAKDOWN_KEY,
 } from '~/constants/cultivo-ciclo-corto-cost-breakdown'
-import { formatDecimalDisplay, onKeydownPesosOnly, useDecimalDraft } from '~/composables/usePesosFormat'
+import { onKeydownPesosOnly, useDecimalDraft } from '~/composables/usePesosFormat'
 
 const decimalDraft = useDecimalDraft()
 
-const SECTIONS: { value: CicloCortoCostSection; label: string }[] = [
+const _SECTIONS: { value: CicloCortoCostSection; label: string }[] = [
   { value: 'MANO DE OBRA', label: 'MANO DE OBRA' },
   { value: 'INSUMOS', label: 'INSUMOS' },
 ]

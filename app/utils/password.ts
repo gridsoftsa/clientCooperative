@@ -10,8 +10,8 @@ export function isRobustPassword(password: string): boolean {
 
   return /[a-z]/.test(password)
     && /[A-Z]/.test(password)
-    && /[0-9]/.test(password)
-    && /[^a-zA-Z0-9]/.test(password)
+    && /\d/.test(password)
+    && /[^a-z\d]/i.test(password) // símbolo: cualquier carácter que no sea letra ASCII ni dígito
 }
 
 export function validateRobustPassword(password: string): string | null {

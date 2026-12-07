@@ -143,7 +143,7 @@ function formatKey(key: string): string {
 function isNumericValue(val: unknown): boolean {
   if (val === null || val === undefined) return true
   if (typeof val === 'number') return true
-  if (typeof val === 'string') return /^-?\d*\.?\d*$/.test(val.trim()) || val === ''
+  if (typeof val === 'string') return /^-?\d*(?:\.\d*)?$/.test(val.trim()) || val === ''
   return false
 }
 

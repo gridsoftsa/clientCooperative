@@ -783,7 +783,7 @@ function onDocumentFileChange(index: number, e: Event) {
   updateDocument(index, { file })
 }
 
-function onDocumentDrop(index: number, e: DragEvent) {
+function _onDocumentDrop(index: number, e: DragEvent) {
   e.preventDefault()
   const doc = documents.value[index]
   if (!doc || !canPickDocumentFile(doc)) return
@@ -797,7 +797,7 @@ function onDocumentDrop(index: number, e: DragEvent) {
   updateDocument(index, { file })
 }
 
-function onDocumentDragOver(e: DragEvent) {
+function _onDocumentDragOver(e: DragEvent) {
   e.preventDefault()
   e.dataTransfer!.dropEffect = 'copy'
 }
@@ -833,7 +833,7 @@ async function openFreeDocumentPreview(doc: ApplicantDocumentForm): Promise<void
 }
 
 /** Misma razón que AuxiliaryDocumentsSection: evitar `<label>` envolviendo controles interactivos (iOS Safari). */
-function onDocumentUploadZoneActivate(index: number, event?: MouseEvent | KeyboardEvent): void {
+function _onDocumentUploadZoneActivate(index: number, event?: MouseEvent | KeyboardEvent): void {
   const doc = documents.value[index]
   if (!doc || !canPickDocumentFile(doc)) {
     return
@@ -859,7 +859,7 @@ function validateDocumentFile(file: File): { valid: boolean; message: string } {
   return { valid: true, message: '' }
 }
 
-function isValidFile(file: File): boolean {
+function _isValidFile(file: File): boolean {
   return validateDocumentFile(file).valid
 }
 
