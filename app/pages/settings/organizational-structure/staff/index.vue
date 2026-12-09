@@ -12,10 +12,15 @@ definePageMeta({
 const router = useRouter()
 const { hasPermission } = usePermissions()
 const { $api } = useNuxtApp()
+const orgApi = useOrgStructureApi()
 
 const staff = ref<OrgStaffListItem[]>([])
+const offices = ref<Array<{ id: number, name: string, code: string }>>([])
+const units = ref<Array<{ id: number, name: string, code: string, org_office_id: number }>>([])
 const loading = ref(false)
 const q = ref('')
+const filterOfficeId = ref<number | null>(null)
+const filterUnitId = ref<number | null>(null)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 const deactivatingId = ref<number | null>(null)
 const pagination = ref({
@@ -23,6 +28,53 @@ const pagination = ref({
   last_page: 1,
   per_page: DEFAULT_LIST_PAGE_SIZE,
   total: 0,
+})
+
+const officeFilterOptions = computed(() => [
+  { value: 'all', label: 'Todas las agencias' },
+  ...offices.value.map(office => ({
+    value: String(office.id),
+    label: [office.name, office.code].filter(Boolean).join(' · '),
+  })),
+])
+
+const unitFilterOptions = computed(() => {
+  const source = filterOfficeId.value == null
+    ? units.value
+    : units.value.filter(unit => unit.org_office_id === filterOfficeId.value)
+  return [
+    { value: 'all', label: 'Todas las áreas' },
+    ...source.map(unit => ({
+      value: String(unit.id),
+      label: [unit.name, unit.code].filter(Boolean).join(' · '),
+    })),
+  ]
+})
+
+const hasActiveFilters = computed(() =>
+  q.value.trim() !== ''
+  || filterOfficeId.value != null
+  || filterUnitId.value != null,
+)
+
+const officeFilterModel = computed({
+  get: () => (filterOfficeId.value == null ? 'all' : String(filterOfficeId.value)),
+  set: (value: string | number | null) => {
+    const next = value === 'all' || value == null || value === '' ? null : Number(value)
+    filterOfficeId.value = next
+    if (next != null && filterUnitId.value != null) {
+      const unit = units.value.find(item => item.id === filterUnitId.value)
+      if (unit && unit.org_office_id !== next)
+        filterUnitId.value = null
+    }
+  },
+})
+
+const unitFilterModel = computed({
+  get: () => (filterUnitId.value == null ? 'all' : String(filterUnitId.value)),
+  set: (value: string | number | null) => {
+    filterUnitId.value = value === 'all' || value == null || value === '' ? null : Number(value)
+  },
 })
 
 function displayName(s: OrgStaffListItem): string {
@@ -49,6 +101,30 @@ function locationLabel(assignment: NonNullable<OrgStaffListItem['current_assignm
   ].filter(Boolean).join(' · ')
 }
 
+async function loadLocationOptions() {
+  try {
+    const [officeRows, unitRows] = await Promise.all([
+      orgApi.fetchOffices(),
+      orgApi.fetchUnits({ activeOnly: false }),
+    ])
+    offices.value = officeRows.map(office => ({
+      id: office.id,
+      name: office.name,
+      code: office.code,
+    }))
+    units.value = unitRows.map(unit => ({
+      id: unit.id,
+      name: unit.name,
+      code: unit.code,
+      org_office_id: unit.org_office_id,
+    }))
+  }
+  catch {
+    offices.value = []
+    units.value = []
+  }
+}
+
 async function fetchStaff() {
   loading.value = true
   try {
@@ -60,6 +136,8 @@ async function fetchStaff() {
         page: pagination.value.current_page,
         per_page: pagination.value.per_page,
         ...(q.value.trim() ? { q: q.value.trim() } : {}),
+        ...(filterOfficeId.value != null ? { org_office_id: filterOfficeId.value } : {}),
+        ...(filterUnitId.value != null ? { org_unit_id: filterUnitId.value } : {}),
       },
     })
     staff.value = res.data
@@ -72,13 +150,27 @@ async function fetchStaff() {
   }
 }
 
+function resetToFirstPageAndFetch() {
+  pagination.value.current_page = 1
+  void fetchStaff()
+}
+
+function clearFilters() {
+  q.value = ''
+  filterOfficeId.value = null
+  filterUnitId.value = null
+}
+
 watch(q, () => {
   if (debounceTimer)
     clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
-    pagination.value.current_page = 1
-    fetchStaff()
+    resetToFirstPageAndFetch()
   }, 400)
+})
+
+watch([filterOfficeId, filterUnitId], () => {
+  resetToFirstPageAndFetch()
 })
 
 function goToPage(page: number) {
@@ -107,8 +199,9 @@ async function deactivateStaff(id: number) {
   }
 }
 
-onMounted(() => {
-  fetchStaff()
+onMounted(async () => {
+  await loadLocationOptions()
+  await fetchStaff()
 })
 </script>
 
@@ -151,17 +244,58 @@ onMounted(() => {
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
-          <div class="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:flex-wrap sm:items-end">
-            <div class="grid w-full gap-2 sm:max-w-sm sm:shrink-0">
+          <div class="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2 xl:col-span-1">
               <Label for="sq" class="text-xs text-muted-foreground">Buscar</Label>
-              <Input id="sq" v-model="q" placeholder="Nombre, correo, documento…" class="w-full" />
+              <Input
+                id="sq"
+                v-model="q"
+                class="h-11"
+                placeholder="Nombre, documento o usuario…"
+                autocomplete="off"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="foffice" class="text-xs text-muted-foreground">Ubicación (agencia)</Label>
+              <ArchivalSingleMultiselect
+                id="foffice"
+                v-model="officeFilterModel"
+                :can-clear="false"
+                :options="officeFilterOptions"
+                placeholder="Todas las agencias"
+                no-options-text="No hay agencias"
+                no-results-text="Sin coincidencias"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="funit" class="text-xs text-muted-foreground">Área vigente</Label>
+              <ArchivalSingleMultiselect
+                id="funit"
+                v-model="unitFilterModel"
+                :can-clear="false"
+                :options="unitFilterOptions"
+                placeholder="Todas las áreas"
+                no-options-text="No hay áreas"
+                no-results-text="Sin coincidencias"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label class="text-xs text-transparent select-none" aria-hidden="true">Limpiar</Label>
+              <Button
+                type="button"
+                variant="outline"
+                class="h-11 w-full"
+                @click="clearFilters"
+              >
+                Limpiar filtros
+              </Button>
             </div>
           </div>
           <div v-if="loading" class="flex justify-center py-8">
             <Icon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
           <div v-else-if="staff.length === 0" class="py-12 text-center text-muted-foreground leading-relaxed">
-            No hay funcionarios registrados.
+            {{ hasActiveFilters ? 'Ningún funcionario coincide con los filtros.' : 'No hay funcionarios registrados.' }}
           </div>
           <div v-else class="border rounded-lg overflow-hidden">
             <Table>
