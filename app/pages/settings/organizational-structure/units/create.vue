@@ -17,7 +17,6 @@ const orgApi = useOrgStructureApi()
 
 const offices = ref<OrgOffice[]>([])
 const unitsInOffice = ref<OrgUnitRow[]>([])
-const allUnits = ref<OrgUnitRow[]>([])
 
 const form = ref({
   org_office_id: null as number | null,
@@ -31,7 +30,6 @@ const form = ref({
   is_active: true,
   valid_from: todayIsoDateString(),
   valid_to: '',
-  related_org_unit_ids: [] as number[],
 })
 
 const saving = ref(false)
@@ -40,16 +38,6 @@ const submitAttempted = ref(false)
 function onUnitActiveChange(value: boolean) {
   form.value.is_active = value
 }
-
-const areaOptions = computed(() =>
-  allUnits.value.map((u) => {
-    const officeName = u.org_office?.name
-    return {
-      id: u.id,
-      label: officeName ? `${u.name} · ${officeName}` : `${u.name} (${u.code})`,
-    }
-  }),
-)
 
 const officeSelectOptions = computed(() =>
   offices.value.map(o => ({
@@ -135,7 +123,6 @@ watch(form, () => {
 async function loadCatalogs() {
   try {
     offices.value = await orgApi.fetchOffices({ activeOnly: true })
-    allUnits.value = await orgApi.fetchUnits({ activeOnly: true })
   }
   catch {
     toast.error('Error al cargar catálogos')
@@ -188,8 +175,6 @@ async function handleSubmit() {
         is_active: form.value.is_active,
         valid_from: form.value.valid_from.trim(),
         valid_to: form.value.valid_to.trim() || null,
-        related_org_unit_ids:
-          form.value.related_org_unit_ids.length > 0 ? form.value.related_org_unit_ids : undefined,
       },
     })
     toast.success('Área creada')
@@ -342,13 +327,13 @@ onMounted(() => {
         <Card class="gap-3 py-4 xl:col-span-3">
           <CardHeader class="gap-0.5 px-5">
             <CardTitle class="text-base">
-              Responsable y relaciones
+              Responsable
             </CardTitle>
             <CardDescription>
-              El jefe se asigna al editar, cuando haya funcionarios con ubicación vigente.
+              El jefe se elige al editar, cuando ya hay funcionarios con ubicación vigente en el área.
             </CardDescription>
           </CardHeader>
-          <CardContent class="grid grid-cols-1 items-start gap-4 px-5 lg:grid-cols-2">
+          <CardContent class="grid grid-cols-1 items-start gap-4 px-5">
             <div class="flex min-w-0 flex-col gap-1.5">
               <Label for="mgr_pos_name">Cargo de jefe (referencia)</Label>
               <Input id="mgr_pos_name" v-model="form.manager_position_name" placeholder="Ej: Coordinador de área" class="h-11" />
@@ -356,16 +341,6 @@ onMounted(() => {
                 Opcional. Se puede completar al crear el cargo «a cargo del área».
               </p>
             </div>
-            <OrgInstitutionalProcessesMultiselect
-              v-model="form.related_org_unit_ids"
-              :options="areaOptions"
-              input-id="unit_create_related_areas_ms"
-              label="Áreas asociadas"
-              helper-text="Opcional: colaboración o procesos compartidos."
-              placeholder="Busque y seleccione áreas creadas"
-              no-options-text="No hay áreas creadas aún"
-              no-results-text="Sin coincidencias"
-            />
           </CardContent>
         </Card>
 

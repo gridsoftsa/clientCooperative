@@ -258,6 +258,7 @@ export const navMenu: NavMenu[] = [
             title: 'Resumen',
             link: '/settings/organizational-structure',
             permission: 'estructura_org_ver',
+            hidden: true,
           },
           {
             title: 'Agencias',
