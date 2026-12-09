@@ -192,9 +192,6 @@ onMounted(async () => {
                 placeholder="Nombre o código del cargo…"
                 autocomplete="off"
               />
-              <p class="text-xs text-muted-foreground">
-                Coincide con el nombre o el código del cargo.
-              </p>
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
               <Label for="funit" class="text-xs text-muted-foreground">Área</Label>
@@ -219,12 +216,12 @@ onMounted(async () => {
                 placeholder="Todos"
               />
             </div>
-            <div class="flex items-end">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label class="text-xs text-transparent select-none" aria-hidden="true">Limpiar</Label>
               <Button
                 type="button"
                 variant="outline"
                 class="h-11 w-full"
-                :disabled="!hasActiveFilters"
                 @click="clearFilters"
               >
                 Limpiar filtros

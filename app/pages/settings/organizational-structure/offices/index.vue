@@ -203,9 +203,6 @@ onMounted(() => {
                 placeholder="Nombre o código…"
                 autocomplete="off"
               />
-              <p class="text-xs text-muted-foreground">
-                Coincide con el nombre o el código de la agencia.
-              </p>
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
               <Label for="ftype" class="text-xs text-muted-foreground">Tipo</Label>
@@ -241,12 +238,12 @@ onMounted(() => {
                 placeholder="Todas"
               />
             </div>
-            <div class="flex items-end sm:col-span-2 xl:col-span-1">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label class="text-xs text-transparent select-none" aria-hidden="true">Limpiar</Label>
               <Button
                 type="button"
                 variant="outline"
                 class="h-11 w-full"
-                :disabled="!hasActiveFilters"
                 @click="clearFilters"
               >
                 Limpiar filtros
