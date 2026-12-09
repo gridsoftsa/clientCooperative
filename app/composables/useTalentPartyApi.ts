@@ -19,11 +19,15 @@ export function useTalentPartyApi() {
   const { $api } = useNuxtApp()
   const api = $api as <T>(url: string, options?: Record<string, unknown>) => Promise<T>
 
-  function list(kind: TalentPartyKind, search = '') {
-    return api<{ data: TalentPartySummary[] }>('/talent-parties', {
+  function list(kind: TalentPartyKind, search = '', orgUnitId: number | null = null) {
+    return api<{
+      data: TalentPartySummary[]
+      meta?: { areas?: Array<{ id: number, name: string, code: string }> }
+    }>('/talent-parties', {
       query: {
         kind,
         search: search.trim() || undefined,
+        org_unit_id: orgUnitId ?? undefined,
       },
     })
   }

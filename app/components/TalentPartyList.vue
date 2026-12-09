@@ -30,6 +30,8 @@ const { hasPermission } = usePermissions()
 const parties = ref<TalentPartySummary[]>([])
 const loading = ref(true)
 const search = ref('')
+const filterUnitId = ref<number | null>(null)
+const areaChoices = ref<Array<{ id: number, name: string, code: string }>>([])
 const createOpen = ref(false)
 const settingsOpen = ref(false)
 const saving = ref(false)
@@ -118,6 +120,33 @@ const canDeactivateParty = computed(() => hasPermission(props.deactivatePermissi
 const canCreate = computed(() => savedTrdTableId.value != null && savedSubseriesCount.value > 0)
 const draftSubseriesCount = computed(() => selectedSubseries.value.length)
 
+const isSupplier = computed(() => props.kind === 'supplier')
+
+const searchPlaceholder = computed(() =>
+  isSupplier.value
+    ? 'Nombre, identificación, correo o celular…'
+    : 'Nombre o identificación',
+)
+
+const areaFilterOptions = computed(() => [
+  { value: 'all', label: 'Todas las áreas' },
+  ...areaChoices.value.map(area => ({
+    value: String(area.id),
+    label: [area.name, area.code].filter(Boolean).join(' · '),
+  })),
+])
+
+const areaFilterModel = computed({
+  get: () => (filterUnitId.value == null ? 'all' : String(filterUnitId.value)),
+  set: (value: string | number | null) => {
+    filterUnitId.value = value === 'all' || value == null || value === '' ? null : Number(value)
+  },
+})
+
+const hasActiveFilters = computed(() =>
+  search.value.trim() !== '' || filterUnitId.value != null,
+)
+
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
 function apiErrorMessage(error: unknown, fallback: string): string {
@@ -130,8 +159,14 @@ function apiErrorMessage(error: unknown, fallback: string): string {
 async function loadParties() {
   loading.value = true
   try {
-    const response = await talentApi.list(props.kind, search.value)
+    const response = await talentApi.list(
+      props.kind,
+      search.value,
+      isSupplier.value ? filterUnitId.value : null,
+    )
     parties.value = response.data
+    if (isSupplier.value && Array.isArray(response.meta?.areas))
+      areaChoices.value = response.meta.areas
   }
   catch {
     toast.error(`No se pudo cargar el listado de ${title.value.toLowerCase()}.`)
@@ -584,6 +619,11 @@ watch(settingsTrdTableId, (tableId, previous) => {
   void loadSeries(tableId)
 })
 
+function clearFilters() {
+  search.value = ''
+  filterUnitId.value = null
+}
+
 watch(search, () => {
   if (searchTimer) {
     clearTimeout(searchTimer)
@@ -591,6 +631,10 @@ watch(search, () => {
   searchTimer = setTimeout(() => {
     void loadParties()
   }, 400)
+})
+
+watch(filterUnitId, () => {
+  void loadParties()
 })
 
 async function createParty() {
@@ -930,12 +974,50 @@ onMounted(() => {
 
     <Card v-if="showRegistry">
       <CardHeader class="pb-4">
-        <div class="max-w-md space-y-2">
+        <div
+          v-if="isSupplier"
+          class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        >
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <Label for="talent-party-search">Buscar</Label>
+            <Input
+              id="talent-party-search"
+              v-model="search"
+              class="h-11"
+              :placeholder="searchPlaceholder"
+              autocomplete="off"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <Label for="talent-party-area">Área</Label>
+            <ArchivalSingleMultiselect
+              id="talent-party-area"
+              v-model="areaFilterModel"
+              :can-clear="false"
+              :options="areaFilterOptions"
+              placeholder="Todas las áreas"
+              no-options-text="No hay áreas"
+              no-results-text="Sin coincidencias"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <Label class="select-none text-transparent" aria-hidden="true">Limpiar</Label>
+            <Button
+              type="button"
+              variant="outline"
+              class="h-11 w-full"
+              @click="clearFilters"
+            >
+              Limpiar filtros
+            </Button>
+          </div>
+        </div>
+        <div v-else class="max-w-md space-y-2">
           <Label for="talent-party-search">Buscar</Label>
           <Input
             id="talent-party-search"
             v-model="search"
-            placeholder="Nombre o identificación"
+            :placeholder="searchPlaceholder"
           />
         </div>
       </CardHeader>
@@ -950,7 +1032,7 @@ onMounted(() => {
           v-else-if="parties.length === 0"
           class="text-sm text-muted-foreground"
         >
-          No hay {{ title.toLowerCase() }} creados.
+          {{ isSupplier && hasActiveFilters ? 'Ningún proveedor coincide con los filtros.' : `No hay ${title.toLowerCase()} creados.` }}
         </p>
         <Table v-else>
           <TableHeader>
