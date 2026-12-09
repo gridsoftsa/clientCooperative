@@ -26,11 +26,49 @@ interface WorkGroupRow {
 
 const rows = ref<WorkGroupRow[]>([])
 const loading = ref(true)
+const q = ref('')
+const filterKind = ref<string | null>(null)
+const filterStatus = ref<'all' | 'active' | 'inactive'>('all')
+let searchDebounce: ReturnType<typeof setTimeout> | null = null
 const pagination = ref({
   current_page: 1,
   last_page: 1,
   per_page: DEFAULT_LIST_PAGE_SIZE,
   total: 0,
+})
+
+const kindFilterOptions = computed(() => [
+  { value: 'all', label: 'Todos los tipos' },
+  ...kindOpts.options.value.map(option => ({
+    value: option.value,
+    label: option.label,
+  })),
+])
+
+const statusFilterOptions = [
+  { value: 'all', label: 'Todos' },
+  { value: 'active', label: 'Activos' },
+  { value: 'inactive', label: 'Inactivos' },
+]
+
+const hasActiveFilters = computed(() =>
+  q.value.trim() !== ''
+  || filterKind.value != null
+  || filterStatus.value !== 'all',
+)
+
+const kindFilterModel = computed({
+  get: () => filterKind.value ?? 'all',
+  set: (value: string | number | null) => {
+    filterKind.value = value === 'all' || value == null || value === '' ? null : String(value)
+  },
+})
+
+const statusFilterModel = computed({
+  get: () => filterStatus.value,
+  set: (value: string | number | null) => {
+    filterStatus.value = value === 'inactive' ? 'inactive' : value === 'active' ? 'active' : 'all'
+  },
 })
 
 function kindLabel(kind: string | null | undefined): string {
@@ -47,7 +85,14 @@ async function load() {
       data: WorkGroupRow[]
       meta: { current_page: number, last_page: number, per_page: number, total: number }
     }>('/organizational-structure/org-work-groups', {
-      query: { page: pagination.value.current_page, per_page: pagination.value.per_page },
+      query: {
+        page: pagination.value.current_page,
+        per_page: pagination.value.per_page,
+        ...(q.value.trim() ? { q: q.value.trim() } : {}),
+        ...(filterKind.value ? { group_kind: filterKind.value } : {}),
+        ...(filterStatus.value === 'active' ? { is_active: 1 } : {}),
+        ...(filterStatus.value === 'inactive' ? { is_active: 0 } : {}),
+      },
     })
     rows.value = res.data
     pagination.value = res.meta
@@ -75,6 +120,29 @@ async function softDeleteRow(id: number) {
     toast.error(e?.data?.message || 'No se pudo eliminar')
   }
 }
+
+function resetToFirstPageAndLoad() {
+  pagination.value.current_page = 1
+  void load()
+}
+
+function clearFilters() {
+  q.value = ''
+  filterKind.value = null
+  filterStatus.value = 'all'
+}
+
+watch(q, () => {
+  if (searchDebounce)
+    clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => {
+    resetToFirstPageAndLoad()
+  }, 400)
+})
+
+watch([filterKind, filterStatus], () => {
+  resetToFirstPageAndLoad()
+})
 
 function goToPage(page: number) {
   pagination.value.current_page = page
@@ -122,11 +190,58 @@ onMounted(async () => {
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
+          <div class="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="wg-q" class="text-xs text-muted-foreground">Buscar</Label>
+              <Input
+                id="wg-q"
+                v-model="q"
+                class="h-11"
+                placeholder="Nombre o código…"
+                autocomplete="off"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="wg-kind" class="text-xs text-muted-foreground">Tipo</Label>
+              <ArchivalSingleMultiselect
+                id="wg-kind"
+                v-model="kindFilterModel"
+                :can-clear="false"
+                :options="kindFilterOptions"
+                placeholder="Todos los tipos"
+                no-options-text="No hay tipos"
+                no-results-text="Sin coincidencias"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="wg-status" class="text-xs text-muted-foreground">Estado</Label>
+              <ArchivalSingleMultiselect
+                id="wg-status"
+                v-model="statusFilterModel"
+                :can-clear="false"
+                :options="statusFilterOptions"
+                placeholder="Todos"
+                no-options-text="No hay estados"
+                no-results-text="Sin coincidencias"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label class="text-xs text-transparent select-none" aria-hidden="true">Limpiar</Label>
+              <Button
+                type="button"
+                variant="outline"
+                class="h-11 w-full"
+                @click="clearFilters"
+              >
+                Limpiar filtros
+              </Button>
+            </div>
+          </div>
           <div v-if="loading" class="flex justify-center py-8">
             <Icon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
           <div v-else-if="rows.length === 0" class="py-12 text-center text-muted-foreground leading-relaxed">
-            No hay grupos registrados.
+            {{ hasActiveFilters ? 'Ningún grupo coincide con los filtros.' : 'No hay grupos registrados.' }}
           </div>
           <div v-else class="border rounded-lg overflow-hidden">
             <Table>
