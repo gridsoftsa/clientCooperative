@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
-import type { OrgYesNoChoice } from '~/constants/org-structure'
 import type { OrgOffice } from '~/types/org-structure'
 import type { OrgUnitRow } from '~/composables/useOrgStructureApi'
 import { todayIsoDateString } from '~/utils/dateInputValue'
@@ -37,6 +36,10 @@ const submitAttempted = ref(false)
 
 function onUnitActiveChange(value: boolean) {
   form.value.is_active = value
+}
+
+function onDocumentProducerChange(value: unknown): void {
+  form.value.is_document_producer = value === 'yes'
 }
 
 const officeSelectOptions = computed(() =>
@@ -312,14 +315,27 @@ onMounted(() => {
             </p>
           </div>
 
-          <OrgYesNoMultiselect
-            class="!gap-1.5"
-            :model-value="form.is_document_producer ? 'yes' : 'no'"
-            input-id="unit_create_doc_producer_ms"
-            label="¿Productora documental (TRD)?"
-            helper-text="Sí si clasifica expedientes según su tabla de retención."
-            @update:model-value="(v: OrgYesNoChoice) => { form.is_document_producer = v === 'yes' }"
-          />
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <Label id="unit_create_doc_producer_label">¿Productora documental (TRD)?</Label>
+            <RadioGroup
+              class="flex h-11 flex-row items-center gap-5"
+              aria-labelledby="unit_create_doc_producer_label"
+              :model-value="form.is_document_producer ? 'yes' : 'no'"
+              @update:model-value="onDocumentProducerChange"
+            >
+              <div class="flex items-center gap-2">
+                <RadioGroupItem id="unit_create_doc_producer_yes" value="yes" />
+                <Label for="unit_create_doc_producer_yes" class="cursor-pointer font-normal">Sí</Label>
+              </div>
+              <div class="flex items-center gap-2">
+                <RadioGroupItem id="unit_create_doc_producer_no" value="no" />
+                <Label for="unit_create_doc_producer_no" class="cursor-pointer font-normal">No</Label>
+              </div>
+            </RadioGroup>
+            <p class="text-xs text-muted-foreground">
+              Sí si clasifica expedientes según su tabla de retención.
+            </p>
+          </div>
         </CardContent>
       </Card>
 
