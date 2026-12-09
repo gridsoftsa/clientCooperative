@@ -253,7 +253,6 @@ export const navMenu: NavMenu[] = [
         icon: 'i-lucide-file-text',
         module: 'gestion_documental',
         permission: 'estructura_org_ver',
-        hidden: true,
         children: [
           {
             title: 'Resumen',
