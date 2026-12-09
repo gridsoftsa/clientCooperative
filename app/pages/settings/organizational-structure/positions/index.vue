@@ -17,8 +17,35 @@ const orgApi = useOrgStructureApi()
 const positions = ref<OrgPositionRow[]>([])
 const unitOptions = ref<Array<{ id: number; label: string }>>([])
 const loading = ref(false)
+const filterQuery = ref('')
 const filterUnitId = ref<number | null>(null)
+const filterStatus = ref<'all' | 'active' | 'inactive'>('all')
 const deactivatingId = ref<number | null>(null)
+let searchDebounce: ReturnType<typeof setTimeout> | null = null
+
+const unitFilterOptions = computed(() => [
+  { value: 'all', label: 'Todas las áreas' },
+  ...unitOptions.value.map(unit => ({ value: String(unit.id), label: unit.label })),
+])
+
+const statusFilterOptions = [
+  { value: 'all', label: 'Todos' },
+  { value: 'active', label: 'Activos' },
+  { value: 'inactive', label: 'Inactivos' },
+]
+
+const hasActiveFilters = computed(() =>
+  filterQuery.value.trim() !== ''
+  || filterUnitId.value != null
+  || filterStatus.value !== 'all',
+)
+
+const unitFilterModel = computed({
+  get: () => (filterUnitId.value == null ? 'all' : String(filterUnitId.value)),
+  set: (value: string | number | null) => {
+    filterUnitId.value = value === 'all' || value == null || value === '' ? null : Number(value)
+  },
+})
 const pagination = ref({
   current_page: 1,
   last_page: 1,
@@ -31,7 +58,7 @@ async function loadUnitOptions() {
     const units = await orgApi.fetchUnits({ activeOnly: false })
     unitOptions.value = units.map(u => ({
       id: u.id,
-      label: `${u.name} (${u.org_office?.name ?? '—'})`,
+      label: [u.name, u.code, u.org_office?.name].filter(Boolean).join(' · '),
     }))
   } catch {
     unitOptions.value = []
@@ -45,8 +72,15 @@ async function fetchPositions() {
       page: pagination.value.current_page,
       per_page: pagination.value.per_page,
     }
+    const search = filterQuery.value.trim()
+    if (search !== '')
+      q.q = search
     if (filterUnitId.value != null)
       q.org_unit_id = filterUnitId.value
+    if (filterStatus.value === 'active')
+      q.is_active = 1
+    if (filterStatus.value === 'inactive')
+      q.is_active = 0
     const res = await $api<{
       data: OrgPositionRow[]
       meta: { current_page: number, last_page: number, per_page: number, total: number }
@@ -61,9 +95,27 @@ async function fetchPositions() {
   }
 }
 
-watch(filterUnitId, () => {
+function resetToFirstPageAndFetch() {
   pagination.value.current_page = 1
-  fetchPositions()
+  void fetchPositions()
+}
+
+function clearFilters() {
+  filterQuery.value = ''
+  filterUnitId.value = null
+  filterStatus.value = 'all'
+}
+
+watch(filterQuery, () => {
+  if (searchDebounce)
+    clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => {
+    resetToFirstPageAndFetch()
+  }, 400)
+})
+
+watch([filterUnitId, filterStatus], () => {
+  resetToFirstPageAndFetch()
 })
 
 function goToPage(page: number) {
@@ -130,36 +182,60 @@ onMounted(async () => {
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
-          <div class="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:flex-wrap sm:items-end">
-            <div class="grid w-full gap-2 sm:max-w-md sm:shrink-0">
-              <Label for="funit" class="text-xs text-muted-foreground">Filtrar por área</Label>
-              <Select
-                :model-value="filterUnitId == null ? 'all' : String(filterUnitId)"
-                @update:model-value="(v) => { filterUnitId = v === 'all' ? null : Number(v) }"
+          <div class="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2 xl:col-span-1">
+              <Label for="fsearch" class="text-xs text-muted-foreground">Buscar</Label>
+              <Input
+                id="fsearch"
+                v-model="filterQuery"
+                class="h-11"
+                placeholder="Nombre o código del cargo…"
+                autocomplete="off"
+              />
+              <p class="text-xs text-muted-foreground">
+                Coincide con el nombre o el código del cargo.
+              </p>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="funit" class="text-xs text-muted-foreground">Área</Label>
+              <ArchivalSingleMultiselect
+                id="funit"
+                v-model="unitFilterModel"
+                :can-clear="false"
+                :options="unitFilterOptions"
+                placeholder="Nombre o código del área"
+                no-options-text="No hay áreas"
+                no-results-text="Sin coincidencias"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="fstatus" class="text-xs text-muted-foreground">Estado</Label>
+              <ArchivalSingleMultiselect
+                id="fstatus"
+                v-model="filterStatus"
+                :can-clear="false"
+                :searchable="false"
+                :options="statusFilterOptions"
+                placeholder="Todos"
+              />
+            </div>
+            <div class="flex items-end">
+              <Button
+                type="button"
+                variant="outline"
+                class="h-11 w-full"
+                :disabled="!hasActiveFilters"
+                @click="clearFilters"
               >
-                <SelectTrigger id="funit" class="w-full">
-                  <SelectValue placeholder="Todas" />
-                </SelectTrigger>
-                <SelectContent class="max-h-72">
-                  <SelectItem value="all">
-                    Todas las áreas
-                  </SelectItem>
-                  <SelectItem
-                    v-for="u in unitOptions"
-                    :key="u.id"
-                    :value="String(u.id)"
-                  >
-                    {{ u.label }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+                Limpiar filtros
+              </Button>
             </div>
           </div>
           <div v-if="loading" class="flex justify-center py-8">
             <Icon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
           <div v-else-if="positions.length === 0" class="py-12 text-center text-muted-foreground leading-relaxed">
-            No hay cargos. Cree antes áreas.
+            {{ hasActiveFilters ? 'Ningún cargo coincide con los filtros.' : 'No hay cargos. Cree antes áreas.' }}
           </div>
           <div v-else class="border rounded-lg overflow-hidden">
             <Table>
