@@ -56,6 +56,13 @@ const retentionLevelHelp = computed(() => {
   return TRD_RETENTION_LEVEL_HELP[level as keyof typeof TRD_RETENTION_LEVEL_HELP]
 })
 
+const unitOptions = computed(() =>
+  units.value.map(unit => ({
+    value: unit.id,
+    label: `${unit.name} (${unit.code})`,
+  })),
+)
+
 const filteredTree = computed(() => {
   const tree = result.value?.catalog_tree ?? []
   const q = filterText.value.trim().toLowerCase()
@@ -230,17 +237,17 @@ onMounted(loadUnits)
       <Card>
         <CardContent class="pt-6 flex flex-wrap gap-4 items-end">
           <div class="space-y-2 min-w-[280px] flex-1">
-            <Label>Área productora</Label>
-            <Select v-model="orgUnitId">
-              <SelectTrigger>
-                <SelectValue placeholder="Seleccione…" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="u in units" :key="u.id" :value="u.id">
-                  {{ u.name }} ({{ u.code }})
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <Label for="trd-consult-org-unit">Área productora</Label>
+            <ArchivalSingleMultiselect
+              id="trd-consult-org-unit"
+              v-model="orgUnitId"
+              :options="unitOptions"
+              :coerce-number="true"
+              :can-clear="false"
+              placeholder="Seleccione…"
+              no-options-text="No hay áreas"
+              no-results-text="Sin coincidencias"
+            />
           </div>
           <Button :disabled="loading" @click="consult">
             <Icon name="i-lucide-search" class="mr-2 h-4 w-4" />
