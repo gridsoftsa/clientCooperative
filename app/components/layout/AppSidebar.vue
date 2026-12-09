@@ -115,7 +115,7 @@ const filteredNavMenu = computed(() => {
   if (import.meta.server || !navHydrated.value || !authUser.value) {
     return navMenu.map(section => ({
       ...section,
-      items: section.items.filter(item => !('permission' in item && item.permission) && !('role' in item && item.role) && !('adminOnly' in item && item.adminOnly) && !('module' in item && item.module) && !('modules' in item && item.modules?.length))
+      items: section.items.filter(item => !('hidden' in item && item.hidden) && !('permission' in item && item.permission) && !('role' in item && item.role) && !('adminOnly' in item && item.adminOnly) && !('module' in item && item.module) && !('modules' in item && item.modules?.length))
     })).filter(section => section.items.length > 0)
   }
 

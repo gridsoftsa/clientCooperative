@@ -214,14 +214,14 @@ onMounted(() => {
 
 <template>
   <SettingsLayout :wide="true" hide-intro>
-    <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="space-y-1">
-          <h2 class="text-2xl font-bold tracking-tight">
+    <form class="flex w-full flex-col gap-4" novalidate @submit.prevent="handleSubmit">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0 space-y-0.5">
+          <h2 class="text-xl font-bold tracking-tight">
             Nueva área / dependencia
           </h2>
-          <p class="text-muted-foreground leading-relaxed max-w-3xl">
-            Primero elija la agencia. Después puede indicar un área padre de esa misma sede, el nombre y el código con los que aparecerá en el organigrama y la TRD.
+          <p class="text-sm text-muted-foreground">
+            Elija la agencia y, si aplica, un área padre de esa sede. El nombre y el código se ven en el organigrama y la TRD.
           </p>
         </div>
         <PageBackButton to="/settings/organizational-structure/units" class="shrink-0">
@@ -229,131 +229,131 @@ onMounted(() => {
         </PageBackButton>
       </div>
 
-      <form class="space-y-6" novalidate @submit.prevent="handleSubmit">
-        <Card>
-          <CardHeader class="gap-2">
-            <CardTitle class="leading-snug">
-              Ubicación e identificación
-            </CardTitle>
-            <CardDescription class="leading-relaxed">
-              Los campos con * son obligatorios. El área padre solo se habilita cuando ya hay una agencia.
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-            <div class="flex min-w-0 flex-col gap-2">
-              <Label for="office" class="leading-snug">Agencia *</Label>
-              <ArchivalSingleMultiselect
-                id="office"
-                v-model="form.org_office_id"
-                coerce-number
-                :can-clear="false"
-                :options="officeSelectOptions"
-                :class="officeMultiselectErrorClass()"
-                placeholder="Buscar y seleccionar agencia"
-                no-options-text="No hay agencias activas"
-                no-results-text="Sin coincidencias"
-              />
-              <p
-                v-if="submitAttempted && isFieldMissing('org_office_id')"
-                class="text-sm text-destructive"
-              >
-                Seleccione una agencia.
-              </p>
-              <p v-else class="text-xs leading-5 text-muted-foreground">
-                Sede a la que pertenece esta dependencia.
-              </p>
-            </div>
-
-            <div class="flex min-w-0 flex-col gap-2">
-              <Label for="parent" class="leading-snug">Área padre</Label>
-              <ArchivalSingleMultiselect
-                v-if="hasOffice"
-                id="parent"
-                :key="`parent-${form.org_office_id}-${parentSelectOptions.length}`"
-                v-model="form.parent_id"
-                coerce-number
-                searchable
-                :options="parentSelectOptions"
-                placeholder="Opcional: área de la misma agencia"
-                no-options-text="Esta agencia aún no tiene otras áreas"
-                no-results-text="Sin coincidencias"
-              />
-              <div
-                v-else
-                class="flex h-11 items-center rounded-md border border-dashed bg-muted/20 px-3 text-sm text-muted-foreground"
-              >
-                Elija primero una agencia para listar las áreas padre
-              </div>
-              <p class="text-xs leading-5 text-muted-foreground">
-                Opcional. Si no elige padre, esta dependencia queda como área raíz de la agencia.
-              </p>
-            </div>
-
-            <div class="flex min-w-0 flex-col gap-2">
-              <Label for="name" class="leading-snug">Nombre *</Label>
-              <Input
-                id="name"
-                v-model="form.name"
-                :class="`h-11 ${formFieldErrorClass('name')}`"
-                :aria-invalid="submitAttempted && isFieldMissing('name') ? true : undefined"
-                placeholder="Ej: Dirección financiera"
-                autocomplete="off"
-              />
-              <p class="text-xs leading-5 text-muted-foreground">
-                Nombre visible en organigrama y TRD.
-              </p>
-            </div>
-
-            <div class="flex min-w-0 flex-col gap-2">
-              <Label for="code" class="leading-snug">Código *</Label>
-              <Input
-                id="code"
-                v-model="form.code"
-                :class="`h-11 ${formFieldErrorClass('code')}`"
-                :aria-invalid="submitAttempted && isFieldMissing('code') ? true : undefined"
-                maxlength="64"
-                placeholder="Ej: 0014"
-                autocomplete="off"
-              />
-              <p class="text-xs leading-5 text-muted-foreground">
-                Clave corta, única en el catálogo.
-              </p>
-            </div>
-
-            <div class="flex min-w-0 flex-col gap-2">
-              <Label for="unit_type" class="leading-snug">Tipo</Label>
-              <Input id="unit_type" v-model="form.unit_type" placeholder="Ej: Subdirección, Sección…" class="h-11" />
-              <p class="text-xs leading-5 text-muted-foreground">
-                Opcional. Clasificación interna de la dependencia.
-              </p>
-            </div>
-
-            <OrgYesNoMultiselect
-              class="!space-y-2"
-              :model-value="form.is_document_producer ? 'yes' : 'no'"
-              input-id="unit_create_doc_producer_ms"
-              label="¿Productora documental (TRD)?"
-              helper-text="Sí si esta dependencia clasifica expedientes conforme a su tabla de retención."
-              @update:model-value="(v: OrgYesNoChoice) => { form.is_document_producer = v === 'yes' }"
+      <Card class="gap-3 py-4">
+        <CardHeader class="gap-0.5 px-5">
+          <CardTitle class="text-base">
+            Ubicación e identificación
+          </CardTitle>
+          <CardDescription>
+            Los campos con * son obligatorios. El área padre se habilita al elegir la agencia.
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="grid grid-cols-1 items-start gap-x-4 gap-y-3 px-5 md:grid-cols-2 xl:grid-cols-3">
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <Label for="office">Agencia *</Label>
+            <ArchivalSingleMultiselect
+              id="office"
+              v-model="form.org_office_id"
+              coerce-number
+              :can-clear="false"
+              :options="officeSelectOptions"
+              :class="officeMultiselectErrorClass()"
+              placeholder="Buscar y seleccionar agencia"
+              no-options-text="No hay agencias activas"
+              no-results-text="Sin coincidencias"
             />
-          </CardContent>
-        </Card>
+            <p
+              v-if="submitAttempted && isFieldMissing('org_office_id')"
+              class="text-xs text-destructive"
+            >
+              Seleccione una agencia.
+            </p>
+            <p v-else class="text-xs text-muted-foreground">
+              Sede de esta dependencia.
+            </p>
+          </div>
 
-        <Card>
-          <CardHeader class="gap-2">
-            <CardTitle class="leading-snug">
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <Label for="parent">Área padre</Label>
+            <ArchivalSingleMultiselect
+              v-if="hasOffice"
+              id="parent"
+              :key="`parent-${form.org_office_id}-${parentSelectOptions.length}`"
+              v-model="form.parent_id"
+              coerce-number
+              searchable
+              :options="parentSelectOptions"
+              placeholder="Opcional: área de la misma agencia"
+              no-options-text="Esta agencia aún no tiene otras áreas"
+              no-results-text="Sin coincidencias"
+            />
+            <div
+              v-else
+              class="flex h-11 items-center rounded-md border border-dashed bg-muted/20 px-3 text-sm text-muted-foreground"
+            >
+              Primero elija una agencia
+            </div>
+            <p class="text-xs text-muted-foreground">
+              Vacío: queda como área raíz de la agencia.
+            </p>
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <Label for="name">Nombre *</Label>
+            <Input
+              id="name"
+              v-model="form.name"
+              :class="`h-11 ${formFieldErrorClass('name')}`"
+              :aria-invalid="submitAttempted && isFieldMissing('name') ? true : undefined"
+              placeholder="Ej: Dirección financiera"
+              autocomplete="off"
+            />
+            <p class="text-xs text-muted-foreground">
+              Visible en organigrama y TRD.
+            </p>
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <Label for="code">Código *</Label>
+            <Input
+              id="code"
+              v-model="form.code"
+              :class="`h-11 ${formFieldErrorClass('code')}`"
+              :aria-invalid="submitAttempted && isFieldMissing('code') ? true : undefined"
+              maxlength="64"
+              placeholder="Ej: 0014"
+              autocomplete="off"
+            />
+            <p class="text-xs text-muted-foreground">
+              Clave corta, única en el catálogo.
+            </p>
+          </div>
+
+          <div class="flex min-w-0 flex-col gap-1.5">
+            <Label for="unit_type">Tipo</Label>
+            <Input id="unit_type" v-model="form.unit_type" placeholder="Ej: Subdirección, Sección…" class="h-11" />
+            <p class="text-xs text-muted-foreground">
+              Clasificación interna, opcional.
+            </p>
+          </div>
+
+          <OrgYesNoMultiselect
+            class="!gap-1.5"
+            :model-value="form.is_document_producer ? 'yes' : 'no'"
+            input-id="unit_create_doc_producer_ms"
+            label="¿Productora documental (TRD)?"
+            helper-text="Sí si clasifica expedientes según su tabla de retención."
+            @update:model-value="(v: OrgYesNoChoice) => { form.is_document_producer = v === 'yes' }"
+          />
+        </CardContent>
+      </Card>
+
+      <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-5">
+        <Card class="gap-3 py-4 xl:col-span-3">
+          <CardHeader class="gap-0.5 px-5">
+            <CardTitle class="text-base">
               Responsable y relaciones
             </CardTitle>
-            <CardDescription class="leading-relaxed">
-              El jefe del área se asigna al editarla, cuando ya existan funcionarios con ubicación vigente. Aquí solo puede dejar una referencia de cargo y relacionar otras áreas.
+            <CardDescription>
+              El jefe se asigna al editar, cuando haya funcionarios con ubicación vigente.
             </CardDescription>
           </CardHeader>
-          <CardContent class="grid grid-cols-1 items-start gap-6">
-            <div class="flex min-w-0 flex-col gap-2 md:max-w-xl">
-              <Label for="mgr_pos_name" class="leading-snug">Cargo de jefe (referencia)</Label>
+          <CardContent class="grid grid-cols-1 items-start gap-4 px-5 lg:grid-cols-2">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="mgr_pos_name">Cargo de jefe (referencia)</Label>
               <Input id="mgr_pos_name" v-model="form.manager_position_name" placeholder="Ej: Coordinador de área" class="h-11" />
-              <p class="text-xs leading-5 text-muted-foreground">
-                Opcional. Puede completarse al crear un cargo «a cargo del área».
+              <p class="text-xs text-muted-foreground">
+                Opcional. Se puede completar al crear el cargo «a cargo del área».
               </p>
             </div>
             <OrgInstitutionalProcessesMultiselect
@@ -361,7 +361,7 @@ onMounted(() => {
               :options="areaOptions"
               input-id="unit_create_related_areas_ms"
               label="Áreas asociadas"
-              helper-text="Opcional: otras áreas ya creadas (colaboración, procesos compartidos)."
+              helper-text="Opcional: colaboración o procesos compartidos."
               placeholder="Busque y seleccione áreas creadas"
               no-options-text="No hay áreas creadas aún"
               no-results-text="Sin coincidencias"
@@ -369,19 +369,20 @@ onMounted(() => {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader class="gap-2">
-            <CardTitle class="leading-snug">
+        <Card class="gap-3 py-4 xl:col-span-2">
+          <CardHeader class="gap-0.5 px-5">
+            <CardTitle class="text-base">
               Vigencia y estado
             </CardTitle>
-            <CardDescription class="leading-relaxed">
-              La fecha de inicio es obligatoria para conservar el histórico.
+            <CardDescription>
+              La fecha de inicio conserva el histórico. El cierre es opcional.
             </CardDescription>
           </CardHeader>
-          <CardContent class="space-y-6">
+          <CardContent class="space-y-4 px-5">
             <OrgStructureValidityPeriodFields
               v-model:valid-from="form.valid_from"
               v-model:valid-to="form.valid_to"
+              bare
               from-input-id="unit_create_valid_from"
               to-input-id="unit_create_valid_to"
             />
@@ -389,22 +390,22 @@ onMounted(() => {
               :model-value="form.is_active"
               gender="feminine"
               input-id="unit_create_active_ms"
-              helper-text="Las áreas inactivas no se proponen en asignaciones ni catálogos de alta por defecto."
+              helper-text="Las inactivas no salen en asignaciones ni en altas por defecto."
               @update:model-value="onUnitActiveChange"
             />
           </CardContent>
         </Card>
+      </div>
 
-        <div class="flex justify-end gap-3">
-          <Button type="button" variant="outline" @click="router.push('/settings/organizational-structure/units')">
-            Cancelar
-          </Button>
-          <Button type="submit" :disabled="saving">
-            <Icon v-if="saving" name="i-lucide-loader-2" class="mr-2 h-4 w-4 animate-spin" />
-            {{ saving ? 'Guardando...' : 'Crear área' }}
-          </Button>
-        </div>
-      </form>
-    </div>
+      <div class="sticky bottom-0 z-10 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <Button type="button" variant="outline" @click="router.push('/settings/organizational-structure/units')">
+          Cancelar
+        </Button>
+        <Button type="submit" :disabled="saving">
+          <Icon v-if="saving" name="i-lucide-loader-2" class="mr-2 h-4 w-4 animate-spin" />
+          {{ saving ? 'Guardando...' : 'Crear área' }}
+        </Button>
+      </div>
+    </form>
   </SettingsLayout>
 </template>

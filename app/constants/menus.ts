@@ -253,6 +253,7 @@ export const navMenu: NavMenu[] = [
         icon: 'i-lucide-file-text',
         module: 'gestion_documental',
         permission: 'estructura_org_ver',
+        hidden: true,
         children: [
           {
             title: 'Resumen',
@@ -507,6 +508,7 @@ export const navMenu: NavMenu[] = [
             icon: 'i-lucide-building-2',
             link: '/settings/organizational-structure/offices',
             anyPermission: ['estructura_org_ver', 'sucursales_ver'],
+            hidden: true,
           },
           {
             title: 'Roles',
