@@ -19,8 +19,14 @@ function officeTypeLabel(type: string): string {
 }
 
 const offices = ref<OrgOffice[]>([])
+const cityOptions = ref<string[]>([])
 const loading = ref(false)
+const filterQuery = ref('')
+const filterType = ref<'all' | OrgOffice['office_type']>('all')
+const filterCity = ref('all')
+const filterStatus = ref<'all' | 'active' | 'inactive'>('all')
 const deactivatingId = ref<number | null>(null)
+let searchDebounce: ReturnType<typeof setTimeout> | null = null
 const pagination = ref({
   current_page: 1,
   last_page: 1,
@@ -28,18 +34,69 @@ const pagination = ref({
   total: 0,
 })
 
+const typeFilterOptions = [
+  { value: 'all', label: 'Todos' },
+  ...ORG_OFFICE_TYPE_OPTIONS.map(option => ({ value: option.value, label: option.label })),
+]
+
+const statusFilterOptions = [
+  { value: 'all', label: 'Todas' },
+  { value: 'active', label: 'Activas' },
+  { value: 'inactive', label: 'Inactivas' },
+]
+
+const cityFilterOptions = computed(() => [
+  { value: 'all', label: 'Todas' },
+  ...cityOptions.value.map(city => ({ value: city, label: city })),
+])
+
+const hasActiveFilters = computed(() =>
+  filterQuery.value.trim() !== ''
+  || filterType.value !== 'all'
+  || filterCity.value !== 'all'
+  || filterStatus.value !== 'all',
+)
+
 async function fetchOffices() {
   loading.value = true
   try {
+    const query: Record<string, string | number> = {
+      page: pagination.value.current_page,
+      per_page: pagination.value.per_page,
+    }
+    const search = filterQuery.value.trim()
+    if (search !== '')
+      query.q = search
+    if (filterType.value !== 'all')
+      query.office_type = filterType.value
+    if (filterCity.value !== 'all')
+      query.city = filterCity.value
+    if (filterStatus.value === 'active')
+      query.is_active = 1
+    if (filterStatus.value === 'inactive')
+      query.is_active = 0
     const res = await $api<{
       data: OrgOffice[]
-      meta: { current_page: number, last_page: number, per_page: number, total: number }
+      meta: {
+        current_page: number
+        last_page: number
+        per_page: number
+        total: number
+        cities?: string[]
+      }
     }>(
       '/organizational-structure/org-offices',
-      { query: { page: pagination.value.current_page, per_page: pagination.value.per_page } },
+      { query },
     )
     offices.value = res.data
-    pagination.value = res.meta
+    pagination.value = {
+      current_page: res.meta.current_page,
+      last_page: res.meta.last_page,
+      per_page: res.meta.per_page,
+      total: res.meta.total,
+    }
+    if (Array.isArray(res.meta.cities))
+      cityOptions.value = res.meta.cities
   } catch {
     toast.error('Error al cargar agencias')
     offices.value = []
@@ -48,6 +105,30 @@ async function fetchOffices() {
     loading.value = false
   }
 }
+
+function resetToFirstPageAndFetch() {
+  pagination.value.current_page = 1
+  void fetchOffices()
+}
+
+function clearFilters() {
+  filterQuery.value = ''
+  filterType.value = 'all'
+  filterCity.value = 'all'
+  filterStatus.value = 'all'
+}
+
+watch(filterQuery, () => {
+  if (searchDebounce)
+    clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => {
+    resetToFirstPageAndFetch()
+  }, 400)
+})
+
+watch([filterType, filterCity, filterStatus], () => {
+  resetToFirstPageAndFetch()
+})
 
 function goToPage(page: number) {
   pagination.value.current_page = page
@@ -112,11 +193,71 @@ onMounted(() => {
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
+          <div class="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2 xl:col-span-1">
+              <Label for="fsearch" class="text-xs text-muted-foreground">Buscar</Label>
+              <Input
+                id="fsearch"
+                v-model="filterQuery"
+                class="h-11"
+                placeholder="Nombre o código…"
+                autocomplete="off"
+              />
+              <p class="text-xs text-muted-foreground">
+                Coincide con el nombre o el código de la agencia.
+              </p>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="ftype" class="text-xs text-muted-foreground">Tipo</Label>
+              <ArchivalSingleMultiselect
+                id="ftype"
+                v-model="filterType"
+                :can-clear="false"
+                :searchable="false"
+                :options="typeFilterOptions"
+                placeholder="Todos"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="fcity" class="text-xs text-muted-foreground">Ciudad</Label>
+              <ArchivalSingleMultiselect
+                id="fcity"
+                v-model="filterCity"
+                :can-clear="false"
+                :options="cityFilterOptions"
+                placeholder="Todas"
+                no-options-text="No hay ciudades"
+                no-results-text="Sin coincidencias"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="fstatus" class="text-xs text-muted-foreground">Estado</Label>
+              <ArchivalSingleMultiselect
+                id="fstatus"
+                v-model="filterStatus"
+                :can-clear="false"
+                :searchable="false"
+                :options="statusFilterOptions"
+                placeholder="Todas"
+              />
+            </div>
+            <div class="flex items-end sm:col-span-2 xl:col-span-1">
+              <Button
+                type="button"
+                variant="outline"
+                class="h-11 w-full"
+                :disabled="!hasActiveFilters"
+                @click="clearFilters"
+              >
+                Limpiar filtros
+              </Button>
+            </div>
+          </div>
           <div v-if="loading" class="flex justify-center py-8">
             <Icon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
           <div v-else-if="offices.length === 0" class="py-12 text-center text-muted-foreground leading-relaxed">
-            No hay agencias registradas.
+            {{ hasActiveFilters ? 'Ninguna agencia coincide con los filtros.' : 'No hay agencias registradas.' }}
           </div>
           <div v-else class="border rounded-lg overflow-hidden">
             <Table>
