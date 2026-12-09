@@ -24,7 +24,12 @@ const { hasAnyPermission } = usePermissions()
 const orgApi = useOrgStructureApi()
 
 const rows = ref<DelegationRow[]>([])
+const units = ref<Array<{ id: number, name: string, code: string }>>([])
 const loading = ref(true)
+const q = ref('')
+const filterUnitId = ref<number | null>(null)
+const filterStatus = ref<'all' | 'active' | 'inactive'>('all')
+let searchDebounce: ReturnType<typeof setTimeout> | null = null
 const openingReceiptId = ref<number | null>(null)
 const deactivatingId = ref<number | null>(null)
 const deactivateDialogOpen = ref(false)
@@ -34,6 +39,40 @@ const pagination = ref({
   last_page: 1,
   per_page: DEFAULT_LIST_PAGE_SIZE,
   total: 0,
+})
+
+const unitFilterOptions = computed(() => [
+  { value: 'all', label: 'Todas las áreas' },
+  ...units.value.map(unit => ({
+    value: String(unit.id),
+    label: [unit.name, unit.code].filter(Boolean).join(' · '),
+  })),
+])
+
+const statusFilterOptions = [
+  { value: 'all', label: 'Todos' },
+  { value: 'active', label: 'Activas' },
+  { value: 'inactive', label: 'Inactivas' },
+]
+
+const hasActiveFilters = computed(() =>
+  q.value.trim() !== ''
+  || filterUnitId.value != null
+  || filterStatus.value !== 'all',
+)
+
+const unitFilterModel = computed({
+  get: () => (filterUnitId.value == null ? 'all' : String(filterUnitId.value)),
+  set: (value: string | number | null) => {
+    filterUnitId.value = value === 'all' || value == null || value === '' ? null : Number(value)
+  },
+})
+
+const statusFilterModel = computed({
+  get: () => filterStatus.value,
+  set: (value: string | number | null) => {
+    filterStatus.value = value === 'inactive' ? 'inactive' : value === 'active' ? 'active' : 'all'
+  },
 })
 
 function staffLabel(s: { first_name?: string; first_last_name?: string }): string {
@@ -64,7 +103,14 @@ async function load() {
       data: DelegationRow[]
       meta: { current_page: number, last_page: number, per_page: number, total: number }
     }>('/organizational-structure/org-delegations', {
-      query: { page: pagination.value.current_page, per_page: pagination.value.per_page },
+      query: {
+        page: pagination.value.current_page,
+        per_page: pagination.value.per_page,
+        ...(q.value.trim() ? { q: q.value.trim() } : {}),
+        ...(filterUnitId.value != null ? { org_unit_id: filterUnitId.value } : {}),
+        ...(filterStatus.value === 'active' ? { is_active: 1 } : {}),
+        ...(filterStatus.value === 'inactive' ? { is_active: 0 } : {}),
+      },
     })
     rows.value = res.data
     pagination.value = res.meta
@@ -75,6 +121,43 @@ async function load() {
     loading.value = false
   }
 }
+
+async function loadUnits() {
+  try {
+    const unitRows = await orgApi.fetchUnits({ activeOnly: false })
+    units.value = unitRows.map(unit => ({
+      id: unit.id,
+      name: unit.name,
+      code: unit.code,
+    }))
+  }
+  catch {
+    units.value = []
+  }
+}
+
+function resetToFirstPageAndLoad() {
+  pagination.value.current_page = 1
+  void load()
+}
+
+function clearFilters() {
+  q.value = ''
+  filterUnitId.value = null
+  filterStatus.value = 'all'
+}
+
+watch(q, () => {
+  if (searchDebounce)
+    clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => {
+    resetToFirstPageAndLoad()
+  }, 400)
+})
+
+watch([filterUnitId, filterStatus], () => {
+  resetToFirstPageAndLoad()
+})
 
 function goToPage(page: number) {
   pagination.value.current_page = page
@@ -134,8 +217,9 @@ watch(deactivateDialogOpen, (open) => {
   }
 })
 
-onMounted(() => {
-  load()
+onMounted(async () => {
+  await loadUnits()
+  await load()
 })
 </script>
 
@@ -168,11 +252,58 @@ onMounted(() => {
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
+          <div class="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="bk-q" class="text-xs text-muted-foreground">Buscar</Label>
+              <Input
+                id="bk-q"
+                v-model="q"
+                class="h-11"
+                placeholder="Titular o backup…"
+                autocomplete="off"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="bk-unit" class="text-xs text-muted-foreground">Área</Label>
+              <ArchivalSingleMultiselect
+                id="bk-unit"
+                v-model="unitFilterModel"
+                :can-clear="false"
+                :options="unitFilterOptions"
+                placeholder="Todas las áreas"
+                no-options-text="No hay áreas"
+                no-results-text="Sin coincidencias"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label for="bk-status" class="text-xs text-muted-foreground">Estado</Label>
+              <ArchivalSingleMultiselect
+                id="bk-status"
+                v-model="statusFilterModel"
+                :can-clear="false"
+                :options="statusFilterOptions"
+                placeholder="Todos"
+                no-options-text="No hay estados"
+                no-results-text="Sin coincidencias"
+              />
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label class="text-xs text-transparent select-none" aria-hidden="true">Limpiar</Label>
+              <Button
+                type="button"
+                variant="outline"
+                class="h-11 w-full"
+                @click="clearFilters"
+              >
+                Limpiar filtros
+              </Button>
+            </div>
+          </div>
           <div v-if="loading" class="flex justify-center py-8">
             <Icon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
           <div v-else-if="rows.length === 0" class="py-12 text-center text-muted-foreground leading-relaxed">
-            No hay registros de Backup.
+            {{ hasActiveFilters ? 'Ningún Backup coincide con los filtros.' : 'No hay registros de Backup.' }}
           </div>
           <div v-else class="border rounded-lg overflow-hidden">
             <Table>
