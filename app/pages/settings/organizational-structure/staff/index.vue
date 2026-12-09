@@ -23,6 +23,8 @@ const filterOfficeId = ref<number | null>(null)
 const filterUnitId = ref<number | null>(null)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 const deactivatingId = ref<number | null>(null)
+const deactivateDialogOpen = ref(false)
+const pendingDeactivateStaff = ref<OrgStaffListItem | null>(null)
 const pagination = ref({
   current_page: 1,
   last_page: 1,
@@ -184,13 +186,31 @@ function changePerPage(size: number) {
   void fetchStaff()
 }
 
-async function deactivateStaff(id: number) {
+const pendingDeactivateName = computed(() => {
+  const staff = pendingDeactivateStaff.value
+  if (!staff)
+    return 'este funcionario'
+
+  return displayName(staff)
+})
+
+function askDeactivate(staff: OrgStaffListItem) {
   if (!hasPermission('estructura_org_desactivar') || deactivatingId.value != null)
     return
-  deactivatingId.value = id
+  pendingDeactivateStaff.value = staff
+  deactivateDialogOpen.value = true
+}
+
+async function confirmDeactivate() {
+  const staff = pendingDeactivateStaff.value
+  if (!staff || !hasPermission('estructura_org_desactivar') || deactivatingId.value != null)
+    return
+  deactivatingId.value = staff.id
   try {
-    await $api(`/organizational-structure/org-staff/${id}/deactivate`, { method: 'PATCH' })
-    toast.success('Funcionario inactivado y asignación cerrada')
+    await $api(`/organizational-structure/org-staff/${staff.id}/deactivate`, { method: 'PATCH' })
+    toast.success('Funcionario inactivado')
+    deactivateDialogOpen.value = false
+    pendingDeactivateStaff.value = null
     await fetchStaff()
   } catch (e: any) {
     toast.error(e?.data?.message || 'No se pudo inactivar')
@@ -385,7 +405,7 @@ onMounted(async () => {
                         size="sm"
                         class="h-8 gap-1.5 px-2 text-xs"
                         :disabled="deactivatingId === s.id"
-                        @click="deactivateStaff(s.id)"
+                        @click="askDeactivate(s)"
                       >
                         <Icon name="i-lucide-ban" class="size-4 shrink-0" />
                         Desactivar
@@ -411,5 +431,29 @@ onMounted(async () => {
         </CardContent>
       </Card>
     </div>
+
+    <AlertDialog v-model:open="deactivateDialogOpen">
+      <AlertDialogContent class="max-w-md">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Desactivar funcionario</AlertDialogTitle>
+          <AlertDialogDescription>
+            ¿Está seguro de desactivar a {{ pendingDeactivateName }}? Su cargo, área y agencia se conservan.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel :disabled="deactivatingId != null">
+            Cancelar
+          </AlertDialogCancel>
+          <Button
+            type="button"
+            variant="destructive"
+            :disabled="deactivatingId != null"
+            @click="confirmDeactivate"
+          >
+            Desactivar
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </SettingsLayout>
 </template>
