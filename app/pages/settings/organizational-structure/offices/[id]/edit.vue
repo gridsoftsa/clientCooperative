@@ -124,7 +124,7 @@ onMounted(() => {
             <div class="grid items-start gap-6 lg:grid-cols-2">
               <div class="flex min-w-0 flex-col gap-2">
                 <Label for="name">Nombre *</Label>
-                <Input id="name" v-model="form.name" required />
+                <Input id="name" v-model="form.name" proper-name required />
               </div>
               <div class="flex min-w-0 flex-col gap-2">
                 <Label for="code">Código *</Label>

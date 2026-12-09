@@ -281,6 +281,7 @@ onMounted(() => {
             <Input
               id="name"
               v-model="form.name"
+              proper-name
               :class="`h-11 ${formFieldErrorClass('name')}`"
               :aria-invalid="submitAttempted && isFieldMissing('name') ? true : undefined"
               placeholder="Ej: Dirección financiera"
@@ -309,7 +310,7 @@ onMounted(() => {
 
           <div class="flex min-w-0 flex-col gap-1.5">
             <Label for="unit_type">Tipo</Label>
-            <Input id="unit_type" v-model="form.unit_type" placeholder="Ej: Subdirección, Sección…" class="h-11" />
+            <Input id="unit_type" v-model="form.unit_type" proper-name placeholder="Ej: Subdirección, Sección…" class="h-11" />
             <p class="text-xs text-muted-foreground">
               Clasificación interna, opcional.
             </p>
@@ -352,7 +353,7 @@ onMounted(() => {
           <CardContent class="grid grid-cols-1 items-start gap-4 px-5">
             <div class="flex min-w-0 flex-col gap-1.5">
               <Label for="mgr_pos_name">Cargo de jefe (referencia)</Label>
-              <Input id="mgr_pos_name" v-model="form.manager_position_name" placeholder="Ej: Coordinador de área" class="h-11" />
+              <Input id="mgr_pos_name" v-model="form.manager_position_name" proper-name placeholder="Ej: Coordinador de área" class="h-11" />
               <p class="text-xs text-muted-foreground">
                 Opcional. Se puede completar al crear el cargo «a cargo del área».
               </p>

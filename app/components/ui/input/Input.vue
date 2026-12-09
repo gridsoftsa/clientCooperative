@@ -2,6 +2,7 @@
 import type { HTMLAttributes } from 'vue'
 import { useVModel } from '@vueuse/core'
 import { cn } from '@/lib/utils'
+import { formatProperName } from '~/utils/properName'
 
 const props = defineProps<{
   defaultValue?: string | number
@@ -9,6 +10,7 @@ const props = defineProps<{
   class?: HTMLAttributes['class']
   disabled?: boolean
   readonly?: boolean
+  properName?: boolean
 }>()
 
 const emits = defineEmits<{
@@ -19,12 +21,26 @@ const modelValue = useVModel(props, 'modelValue', emits, {
   passive: true,
   defaultValue: props.defaultValue,
 })
+
+function onBlur(): void {
+  if (props.properName !== true || props.readonly === true || props.disabled === true) {
+    return
+  }
+  if (typeof modelValue.value !== 'string') {
+    return
+  }
+  const formatted = formatProperName(modelValue.value)
+  if (formatted !== modelValue.value) {
+    modelValue.value = formatted
+  }
+}
 </script>
 
 <template>
   <input
     v-model="modelValue"
     data-slot="input"
+    @blur="onBlur"
     :disabled="disabled === true"
     :readonly="readonly === true"
     :class="cn(

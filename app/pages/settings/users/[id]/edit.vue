@@ -402,6 +402,7 @@ onMounted(async () => {
                   <Input
                     id="full_name"
                     v-model="form.full_name"
+                    proper-name
                     placeholder="Opcional — nombre y apellidos"
                     autocomplete="name"
                   />

@@ -175,7 +175,7 @@ onMounted(async () => {
           <CardContent class="space-y-6 max-w-2xl">
             <div class="space-y-2">
               <Label for="wge_name">Nombre *</Label>
-              <Input id="wge_name" v-model="form.name" required />
+              <Input id="wge_name" v-model="form.name" proper-name required />
             </div>
             <div class="space-y-2">
               <Label for="wge_code">Código</Label>

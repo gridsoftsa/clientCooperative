@@ -93,7 +93,7 @@ async function handleSubmit() {
             <div class="grid items-start gap-6 lg:grid-cols-2">
               <div class="flex min-w-0 flex-col gap-2">
                 <Label for="name">Nombre *</Label>
-                <Input id="name" v-model="form.name" required placeholder="Ej: Sede Central" />
+                <Input id="name" v-model="form.name" proper-name required placeholder="Ej: Sede Central" />
               </div>
               <div class="flex min-w-0 flex-col gap-2">
                 <Label for="code">Código *</Label>

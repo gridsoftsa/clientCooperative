@@ -109,7 +109,7 @@ async function handleSubmit() {
           <CardContent class="space-y-6 max-w-2xl">
             <div class="space-y-2">
               <Label for="wg_name">Nombre *</Label>
-              <Input id="wg_name" v-model="form.name" required />
+              <Input id="wg_name" v-model="form.name" proper-name required />
             </div>
             <div class="space-y-2">
               <Label for="wg_code">Código (opcional)</Label>

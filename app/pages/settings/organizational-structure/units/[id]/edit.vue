@@ -248,7 +248,7 @@ onMounted(() => {
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
               <Label for="name_e">Nombre *</Label>
-              <Input id="name_e" v-model="form.name" required class="h-11" placeholder="Ej: Dirección financiera" autocomplete="off" />
+              <Input id="name_e" v-model="form.name" proper-name required class="h-11" placeholder="Ej: Dirección financiera" autocomplete="off" />
               <p class="text-xs text-muted-foreground">
                 Visible en organigrama y TRD.
               </p>
@@ -262,7 +262,7 @@ onMounted(() => {
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
               <Label for="unit_type_e">Tipo</Label>
-              <Input id="unit_type_e" v-model="form.unit_type" placeholder="Ej: Subdirección, Sección…" class="h-11" />
+              <Input id="unit_type_e" v-model="form.unit_type" proper-name placeholder="Ej: Subdirección, Sección…" class="h-11" />
               <p class="text-xs text-muted-foreground">
                 Clasificación interna, opcional.
               </p>
@@ -316,7 +316,7 @@ onMounted(() => {
               </div>
               <div class="flex min-w-0 flex-col gap-1.5">
                 <Label for="mgr_pos_name_e">Cargo de jefe (referencia)</Label>
-                <Input id="mgr_pos_name_e" v-model="form.manager_position_name" placeholder="Ej: Coordinador de área" class="h-11" />
+                <Input id="mgr_pos_name_e" v-model="form.manager_position_name" proper-name placeholder="Ej: Coordinador de área" class="h-11" />
                 <p class="text-xs text-muted-foreground">
                   Opcional. Puede actualizarse al crear un cargo «a cargo del área».
                 </p>

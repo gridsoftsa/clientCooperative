@@ -366,6 +366,7 @@ onMounted(() => {
                   <Input
                     id="name"
                     v-model="form.name"
+                    proper-name
                     placeholder="Ej: Cooperativa de Ahorro XYZ"
                     required
                   />
@@ -383,6 +384,7 @@ onMounted(() => {
                   <Input
                     id="razon_social"
                     v-model="form.razon_social"
+                    proper-name
                     placeholder="Razón social legal"
                   />
                 </div>
@@ -391,6 +393,7 @@ onMounted(() => {
                   <Input
                     id="legal_representative"
                     v-model="form.legal_representative"
+                    proper-name
                     placeholder="Nombre del representante legal"
                   />
                 </div>

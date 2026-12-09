@@ -399,7 +399,7 @@ onMounted(async () => {
 
                 <div class="space-y-3">
                   <Label for="area_position_name" class="leading-snug">Nombre *</Label>
-                  <Input id="area_position_name" v-model="form.name" required />
+                  <Input id="area_position_name" v-model="form.name" proper-name required />
                 </div>
                 <div class="space-y-3">
                   <Label for="area_position_suffix" class="leading-snug">Código *</Label>

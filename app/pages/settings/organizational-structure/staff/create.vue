@@ -615,19 +615,19 @@ onMounted(async () => {
                     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4 md:gap-x-6 md:gap-y-5">
                       <div class="space-y-3 min-w-0">
                         <Label for="fn" class="leading-snug">Primer nombre *</Label>
-                        <Input id="fn" v-model="form.first_name" required autocomplete="given-name" :class="formFieldErrorClass('first_name')" />
+                        <Input id="fn" v-model="form.first_name" proper-name required autocomplete="given-name" :class="formFieldErrorClass('first_name')" />
                       </div>
                       <div class="space-y-3 min-w-0">
                         <Label for="sn" class="leading-snug">Segundo nombre</Label>
-                        <Input id="sn" v-model="form.second_name" autocomplete="additional-name" />
+                        <Input id="sn" v-model="form.second_name" proper-name autocomplete="additional-name" />
                       </div>
                       <div class="space-y-3 min-w-0">
                         <Label for="fl" class="leading-snug">Primer apellido *</Label>
-                        <Input id="fl" v-model="form.first_last_name" required autocomplete="family-name" :class="formFieldErrorClass('first_last_name')" />
+                        <Input id="fl" v-model="form.first_last_name" proper-name required autocomplete="family-name" :class="formFieldErrorClass('first_last_name')" />
                       </div>
                       <div class="space-y-3 min-w-0">
                         <Label for="sl" class="leading-snug">Segundo apellido</Label>
-                        <Input id="sl" v-model="form.second_last_name" />
+                        <Input id="sl" v-model="form.second_last_name" proper-name />
                       </div>
                     </div>
                   </section>

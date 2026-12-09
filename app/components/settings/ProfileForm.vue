@@ -143,6 +143,7 @@ async function handleSave() {
           <Input
             id="profile-full-name"
             v-model="fullName"
+            proper-name
             type="text"
             autocomplete="name"
             placeholder="Nombre y apellidos"

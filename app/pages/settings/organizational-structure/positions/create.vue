@@ -281,7 +281,7 @@ onMounted(() => {
                 <div class="space-y-3 md:col-span-2 md:grid md:grid-cols-2 md:gap-x-6">
                   <div class="space-y-3">
                     <Label for="name_p" class="leading-snug">Nombre *</Label>
-                    <Input id="name_p" v-model="form.name" required />
+                    <Input id="name_p" v-model="form.name" proper-name required />
                   </div>
                   <div class="space-y-3">
                     <Label for="code_p" class="leading-snug">Código *</Label>

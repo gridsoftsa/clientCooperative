@@ -1332,6 +1332,7 @@ watch(
                       <Input
                         id="fn_p"
                         v-model="datosForm.first_name"
+                        proper-name
                         :readonly="readOnly"
                         :required="!readOnly"
                         :class="datosFieldErrorClass('first_name')"
@@ -1339,13 +1340,14 @@ watch(
                     </div>
                     <div class="staff-field space-y-2 min-w-0">
                       <Label for="sn_p" class="leading-snug">Segundo nombre</Label>
-                      <Input id="sn_p" v-model="datosForm.second_name" :readonly="readOnly" />
+                      <Input id="sn_p" v-model="datosForm.second_name" proper-name :readonly="readOnly" />
                     </div>
                     <div class="staff-field space-y-2 min-w-0">
                       <Label for="fl_p" class="leading-snug">Primer apellido <span v-if="!readOnly">*</span></Label>
                       <Input
                         id="fl_p"
                         v-model="datosForm.first_last_name"
+                        proper-name
                         :readonly="readOnly"
                         :required="!readOnly"
                         :class="datosFieldErrorClass('first_last_name')"
@@ -1353,7 +1355,7 @@ watch(
                     </div>
                     <div class="staff-field space-y-2 min-w-0">
                       <Label for="sl_p" class="leading-snug">Segundo apellido</Label>
-                      <Input id="sl_p" v-model="datosForm.second_last_name" :readonly="readOnly" />
+                      <Input id="sl_p" v-model="datosForm.second_last_name" proper-name :readonly="readOnly" />
                     </div>
                   </div>
                 </section>
