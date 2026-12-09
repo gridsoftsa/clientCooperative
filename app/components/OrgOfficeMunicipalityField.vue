@@ -165,10 +165,12 @@ function onCityUpdate(value: unknown): void {
   --ms-line-height: 1.25rem;
   --ms-radius: 0.375rem;
   --ms-border-color: var(--border);
-  --ms-bg: var(--background);
+  --ms-bg: transparent;
   --ms-py: 0.5rem;
   --ms-px: 0.75rem;
   min-height: 2.25rem;
   width: 100%;
+  background-color: transparent;
+  color: var(--foreground);
 }
 </style>

@@ -336,10 +336,12 @@ html.dark .multiselect.is-disabled,
   border-color: var(--border) !important;
 }
 
-/* @vueform/multiselect: modo oscuro (trigger y dropdown pueden estar en body) */
-html.dark .multiselect-municipality,
-.dark .multiselect-municipality {
-  --ms-bg: color-mix(in srgb, var(--input) 30%, transparent);
+/* @vueform/multiselect: modo oscuro (trigger y dropdown pueden estar en body).
+   Mismo fondo que Input/Select: dark:bg-input/30. El negro de --background
+   hacía que departamento y ciudad se vieran como un bloque sólido. */
+html.dark .multiselect.multiselect-municipality:not(.is-disabled),
+.dark .multiselect.multiselect-municipality:not(.is-disabled) {
+  --ms-bg: color-mix(in oklab, var(--input) 30%, transparent);
   --ms-border-color: var(--border);
   --ms-placeholder-color: var(--muted-foreground);
   --ms-clear-color: var(--muted-foreground);
@@ -353,6 +355,14 @@ html.dark .multiselect-municipality,
   --ms-empty-color: var(--muted-foreground);
   --ms-group-label-bg: var(--muted);
   --ms-group-label-color: var(--muted-foreground);
+  background-color: color-mix(in oklab, var(--input) 30%, transparent) !important;
+  color: var(--foreground);
+}
+
+html.dark .multiselect.multiselect-municipality.is-open:not(.is-disabled),
+.dark .multiselect.multiselect-municipality.is-open:not(.is-disabled) {
+  --ms-bg: color-mix(in oklab, var(--input) 30%, transparent) !important;
+  background-color: color-mix(in oklab, var(--input) 30%, transparent) !important;
 }
 
 /* Dropdown teleported a body: tono cálido (--accent) frente al azul (--primary) del foco */
@@ -384,9 +394,10 @@ html.dark .multiselect-municipality .multiselect-placeholder,
   color: var(--foreground) !important;
 }
 
-html.dark .multiselect-municipality .multiselect-search,
-.dark .multiselect-municipality .multiselect-search {
-  background: var(--background) !important;
+html.dark .multiselect.multiselect-municipality .multiselect-search,
+.dark .multiselect.multiselect-municipality .multiselect-search {
+  background: transparent !important;
+  background-color: transparent !important;
   color: var(--foreground) !important;
 }
 
