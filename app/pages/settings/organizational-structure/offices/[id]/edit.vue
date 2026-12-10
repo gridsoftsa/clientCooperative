@@ -31,9 +31,20 @@ const form = ref({
 })
 
 const saving = ref(false)
+const loadedIsActive = ref(true)
+const deactivateDialogOpen = ref(false)
+const deactivateConfirmed = ref(false)
+const deactivationReason = ref('')
 
 function onOfficeActiveChange(value: boolean) {
   form.value.is_active = value
+}
+
+function confirmOfficeDeactivation(reason: string) {
+  deactivationReason.value = reason
+  deactivateConfirmed.value = true
+  deactivateDialogOpen.value = false
+  void handleSubmit()
 }
 
 async function load() {
@@ -52,6 +63,7 @@ async function load() {
       valid_to: toDateInputValue(o.valid_to),
       is_active: Boolean(o.is_active),
     }
+    loadedIsActive.value = Boolean(o.is_active)
   } catch {
     toast.error('No se encontró la agencia')
     router.push('/settings/organizational-structure/offices')
@@ -61,6 +73,15 @@ async function load() {
 }
 
 async function handleSubmit() {
+  const turningOff = loadedIsActive.value && form.value.is_active === false
+  if (turningOff && !deactivateConfirmed.value) {
+    deactivateDialogOpen.value = true
+    return
+  }
+  const reason = deactivationReason.value
+  deactivateConfirmed.value = false
+  deactivationReason.value = ''
+
   saving.value = true
   try {
     const { city, state } = apiBodyLocation(form.value.city)
@@ -77,6 +98,7 @@ async function handleSubmit() {
         valid_from: form.value.valid_from.trim(),
         valid_to: form.value.valid_to.trim() || null,
         is_active: form.value.is_active,
+        ...(turningOff ? { deactivation_reason: reason.trim() === '' ? null : reason.trim() } : {}),
       },
     })
     toast.success('Agencia actualizada')
@@ -189,5 +211,17 @@ onMounted(() => {
         </Card>
       </form>
     </div>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar agencia"
+      :description="`¿Está seguro de desactivar la agencia ${form.name.trim() || ''}?`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="saving"
+      @confirm="confirmOfficeDeactivation"
+    />
   </SettingsLayout>
 </template>

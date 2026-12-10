@@ -16,6 +16,7 @@ export interface OrgOffice {
   valid_from?: string | null
   valid_to?: string | null
   is_active: boolean
+  deactivation_reason?: string | null
   created_at: string
   updated_at: string
   responsible_staff?: { id: number; first_name: string; first_last_name: string } | null
