@@ -80,6 +80,7 @@ export function useTalentPartyApi() {
     address?: string
     postal_code?: string
     is_active?: boolean
+    deactivation_reason?: string | null
     create_trd_file?: boolean
   }) {
     return api<{ data: TalentPartyDetail, message: string }>(`/talent-parties/${id}`, {
@@ -88,9 +89,12 @@ export function useTalentPartyApi() {
     })
   }
 
-  function deactivate(id: number) {
+  function deactivate(id: number, deactivationReason?: string | null) {
     return api<{ data: TalentPartySummary, message: string }>(`/talent-parties/${id}/deactivate`, {
       method: 'PATCH',
+      body: {
+        deactivation_reason: deactivationReason ?? null,
+      },
     })
   }
 

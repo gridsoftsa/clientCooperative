@@ -34,6 +34,11 @@ const form = ref({
 })
 
 const saving = ref(false)
+const loadedIsActive = ref(true)
+const storedDeactivationReason = ref<string | null>(null)
+const deactivateDialogOpen = ref(false)
+const deactivateConfirmed = ref(false)
+const deactivationReason = ref('')
 const submitAttempted = ref(false)
 const trdConfigReady = ref(false)
 
@@ -106,6 +111,13 @@ function onActiveChange(value: boolean): void {
   form.value.is_active = value
 }
 
+function confirmSupplierDeactivation(reason: string): void {
+  deactivationReason.value = reason
+  deactivateConfirmed.value = true
+  deactivateDialogOpen.value = false
+  void handleSubmit()
+}
+
 async function loadTrdConfig(): Promise<void> {
   try {
     const response = await talentApi.settings()
@@ -138,6 +150,15 @@ async function handleSubmit(): Promise<void> {
     return
   }
 
+  const turningOff = loadedIsActive.value && form.value.is_active === false
+  if (turningOff && !deactivateConfirmed.value) {
+    deactivateDialogOpen.value = true
+    return
+  }
+  const reason = deactivationReason.value
+  deactivateConfirmed.value = false
+  deactivationReason.value = ''
+
   saving.value = true
   try {
     const response = await talentApi.update(partyId.value, {
@@ -149,6 +170,7 @@ async function handleSubmit(): Promise<void> {
       address: form.value.address.trim() || undefined,
       postal_code: form.value.postal_code.trim() || undefined,
       is_active: form.value.is_active,
+      ...(turningOff ? { deactivation_reason: reason.trim() === '' ? null : reason.trim() } : {}),
     })
     toast.success(response.message || 'Proveedor actualizado.')
     await router.push('/settings/organizational-structure/suppliers')
@@ -190,6 +212,8 @@ async function loadParty(): Promise<void> {
       postal_code: response.data.postal_code || '',
       is_active: response.data.is_active !== false,
     }
+    loadedIsActive.value = response.data.is_active !== false
+    storedDeactivationReason.value = response.data.deactivation_reason?.trim() || null
     hasArchivalFile.value = response.data.archival_file_id != null
   }
   catch {
@@ -373,6 +397,9 @@ onMounted(async () => {
                   :show-label="false"
                   @update:model-value="onActiveChange"
                 />
+                <p v-if="!form.is_active && storedDeactivationReason" class="mt-3 text-sm text-muted-foreground">
+                  Motivo registrado: {{ storedDeactivationReason }}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -389,6 +416,18 @@ onMounted(async () => {
         </div>
       </form>
     </div>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar proveedor"
+      :description="`¿Está seguro de desactivar el proveedor ${form.display_name.trim() || ''}?`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="saving"
+      @confirm="confirmSupplierDeactivation"
+    />
   </SettingsLayout>
 </template>
 

@@ -36,6 +36,8 @@ const createOpen = ref(false)
 const settingsOpen = ref(false)
 const saving = ref(false)
 const deactivatingId = ref<number | null>(null)
+const deactivateDialogOpen = ref(false)
+const pendingDeactivateParty = ref<TalentPartySummary | null>(null)
 const settingsSaving = ref(false)
 const settingsSyncing = ref(false)
 const syncStatus = ref('')
@@ -422,15 +424,26 @@ function openCreate() {
   createOpen.value = true
 }
 
-async function deactivateParty(party: TalentPartySummary): Promise<void> {
+function askDeactivateParty(party: TalentPartySummary): void {
   if (!canDeactivateParty.value || deactivatingId.value != null) {
+    return
+  }
+  pendingDeactivateParty.value = party
+  deactivateDialogOpen.value = true
+}
+
+async function confirmDeactivateParty(reason: string): Promise<void> {
+  const party = pendingDeactivateParty.value
+  if (!party || !canDeactivateParty.value || deactivatingId.value != null) {
     return
   }
 
   deactivatingId.value = party.id
   try {
-    const response = await talentApi.deactivate(party.id)
+    const response = await talentApi.deactivate(party.id, reason.trim() === '' ? null : reason.trim())
     toast.success(response.message || 'Proveedor inactivado.')
+    deactivateDialogOpen.value = false
+    pendingDeactivateParty.value = null
     await loadParties()
   }
   catch (error: unknown) {
@@ -1122,7 +1135,7 @@ onMounted(() => {
                       size="sm"
                       class="h-8 gap-1.5 px-2 text-xs"
                       :disabled="deactivatingId === party.id"
-                      @click="deactivateParty(party)"
+                      @click="askDeactivateParty(party)"
                     >
                       <Icon name="i-lucide-ban" class="size-4 shrink-0" />
                       Desactivar
@@ -1192,5 +1205,17 @@ onMounted(() => {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar proveedor"
+      :description="`¿Está seguro de desactivar el proveedor ${pendingDeactivateParty?.display_name ?? ''}?`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="deactivatingId != null"
+      @confirm="confirmDeactivateParty"
+    />
   </div>
 </template>
