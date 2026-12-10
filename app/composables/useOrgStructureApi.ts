@@ -34,6 +34,7 @@ export interface OrgPositionRow {
   valid_from?: string | null
   valid_to?: string | null
   is_active: boolean
+  deactivation_reason?: string | null
   org_unit?: { id: number; name: string; code: string; manager_position_name?: string | null }
   reports_to_position?: { id: number; name: string; code: string; org_unit_id?: number } | null
 }
