@@ -72,7 +72,7 @@ async function persist(deactivationReason?: string) {
       ends_on: string
       reason: string | null
       is_active: boolean
-      deactivation_reason?: string
+      deactivation_reason?: string | null
     } = {
       starts_on: form.value.starts_on,
       ends_on: form.value.ends_on,
@@ -80,8 +80,8 @@ async function persist(deactivationReason?: string) {
       is_active: form.value.is_active,
     }
 
-    if (deactivationReason) {
-      body.deactivation_reason = deactivationReason
+    if (deactivationReason !== undefined) {
+      body.deactivation_reason = deactivationReason.trim() === '' ? null : deactivationReason.trim()
     }
 
     const res = await $api<{ data: OrgDelegationDetail }>(`/organizational-structure/org-delegations/${id.value}`, {
@@ -194,6 +194,9 @@ onMounted(() => {
                   helper-text="Desactivar corta el encargo y conserva el registro. No use eliminación."
                   @update:model-value="(v: boolean) => { form.is_active = v }"
                 />
+                <p v-if="!form.is_active && delegation?.deactivation_reason" class="mt-3 text-sm text-muted-foreground">
+                  Motivo registrado: {{ delegation.deactivation_reason }}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -211,9 +214,12 @@ onMounted(() => {
       <ConfirmWithReasonDialog
         v-model:open="deactivateDialogOpen"
         title="Desactivar Backup"
-        description="El registro se conserva. Se corta el encargo y el trabajo pendiente vuelve al titular si sigue en el Backup. Indique el motivo de la desactivación."
-        confirm-text="Aceptar"
+        description="¿Está seguro de desactivar este Backup? El registro se conserva, se corta el encargo y el trabajo pendiente vuelve al titular."
+        reason-label="Motivo"
+        reason-placeholder="Puede indicar por qué se desactiva"
+        confirm-text="Desactivar"
         cancel-text="Cancelar"
+        :min-length="0"
         :loading="saving"
         @confirm="onDeactivateConfirm"
       />

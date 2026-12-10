@@ -193,7 +193,7 @@ async function onDeactivateConfirm(reason: string) {
       method: 'PUT',
       body: {
         is_active: false,
-        deactivation_reason: reason,
+        deactivation_reason: reason.trim() === '' ? null : reason.trim(),
       },
     })
     deactivateDialogOpen.value = false
@@ -409,9 +409,12 @@ onMounted(async () => {
     <ConfirmWithReasonDialog
       v-model:open="deactivateDialogOpen"
       title="Desactivar Backup"
-      description="El registro se conserva. Se corta el encargo y el trabajo pendiente vuelve al titular si sigue en el Backup. Indique el motivo de la desactivación."
-      confirm-text="Aceptar"
+      description="¿Está seguro de desactivar este Backup? El registro se conserva, se corta el encargo y el trabajo pendiente vuelve al titular."
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
       cancel-text="Cancelar"
+      :min-length="0"
       :loading="deactivatingId !== null"
       @confirm="onDeactivateConfirm"
     />
