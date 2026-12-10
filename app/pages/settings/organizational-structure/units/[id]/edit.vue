@@ -40,9 +40,21 @@ const form = ref({
 })
 
 const saving = ref(false)
+const loadedIsActive = ref(true)
+const storedDeactivationReason = ref<string | null>(null)
+const deactivateDialogOpen = ref(false)
+const deactivateConfirmed = ref(false)
+const deactivationReason = ref('')
 
 function onUnitActiveChange(value: boolean) {
   form.value.is_active = value
+}
+
+function confirmUnitDeactivation(reason: string) {
+  deactivationReason.value = reason
+  deactivateConfirmed.value = true
+  deactivateDialogOpen.value = false
+  void handleSubmit()
 }
 
 function onDocumentProducerChange(value: unknown): void {
@@ -124,6 +136,8 @@ async function loadUnit() {
       valid_from: toDateInputValue(u.valid_from),
       valid_to: toDateInputValue(u.valid_to),
     }
+    loadedIsActive.value = Boolean(u.is_active)
+    storedDeactivationReason.value = u.deactivation_reason?.trim() || null
     await refreshUnitsForOffice(u.org_office_id)
   }
   catch {
@@ -140,6 +154,15 @@ async function handleSubmit() {
     toast.error('Agencia, nombre y código son obligatorios')
     return
   }
+  const turningOff = loadedIsActive.value && form.value.is_active === false
+  if (turningOff && !deactivateConfirmed.value) {
+    deactivateDialogOpen.value = true
+    return
+  }
+  const reason = deactivationReason.value
+  deactivateConfirmed.value = false
+  deactivationReason.value = ''
+
   saving.value = true
   try {
     await $api(`/organizational-structure/org-units/${unitId.value}`, {
@@ -156,6 +179,7 @@ async function handleSubmit() {
         is_active: form.value.is_active,
         valid_from: form.value.valid_from.trim(),
         valid_to: form.value.valid_to.trim() || null,
+        ...(turningOff ? { deactivation_reason: reason.trim() === '' ? null : reason.trim() } : {}),
       },
     })
     toast.success('Área actualizada')
@@ -348,6 +372,9 @@ onMounted(() => {
                 helper-text="Las inactivas no salen en asignaciones ni en altas por defecto."
                 @update:model-value="onUnitActiveChange"
               />
+              <p v-if="!form.is_active && storedDeactivationReason" class="text-sm text-muted-foreground">
+                Motivo registrado: {{ storedDeactivationReason }}
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -363,5 +390,17 @@ onMounted(() => {
         </div>
       </form>
     </div>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar área"
+      :description="`¿Está seguro de desactivar el área ${form.name.trim() || ''}? El código queda reservado y puede reactivarla después.`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="saving"
+      @confirm="confirmUnitDeactivation"
+    />
   </SettingsLayout>
 </template>

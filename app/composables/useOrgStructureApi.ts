@@ -15,6 +15,7 @@ export interface OrgUnitRow {
   valid_from?: string | null
   valid_to?: string | null
   is_active: boolean
+  deactivation_reason?: string | null
   org_office?: { id: number; name: string; code: string }
   parent?: { id: number; name: string; code: string } | null
   manager_staff?: { id: number; first_name: string; first_last_name: string } | null
