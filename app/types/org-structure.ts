@@ -50,6 +50,7 @@ export interface OrgStaffListItem {
   user_id?: number | null
   suggested_org_office_id?: number | null
   is_active: boolean
+  deactivation_reason?: string | null
   trd_file?: {
     talent_party_id: number
     org_unit_id: number
