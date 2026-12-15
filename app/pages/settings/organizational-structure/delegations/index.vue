@@ -12,6 +12,7 @@ interface DelegationRow {
   id: number
   starts_on: string
   ends_on: string
+  business_days: number
   is_active: boolean
   org_unit?: { id: number; name: string; code: string } | null
   assignor_staff?: { id: number; first_name: string; first_last_name: string }
@@ -22,6 +23,7 @@ const router = useRouter()
 const { $api } = useNuxtApp()
 const { hasAnyPermission } = usePermissions()
 const orgApi = useOrgStructureApi()
+const { downloadReportFile } = useReportExport()
 
 const rows = ref<DelegationRow[]>([])
 const units = ref<Array<{ id: number, name: string, code: string }>>([])
@@ -31,6 +33,7 @@ const filterUnitId = ref<number | null>(null)
 const filterStatus = ref<'all' | 'active' | 'inactive'>('all')
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
 const openingReceiptId = ref<number | null>(null)
+const exporting = ref(false)
 const deactivatingId = ref<number | null>(null)
 const deactivateDialogOpen = ref(false)
 const pendingDeactivateId = ref<number | null>(null)
@@ -79,6 +82,10 @@ function staffLabel(s: { first_name?: string; first_last_name?: string }): strin
   return [s.first_name, s.first_last_name].filter(Boolean).join(' ')
 }
 
+function formatBusinessDays(days: number | null | undefined): string {
+  return (days ?? 0).toLocaleString('es-CO')
+}
+
 async function viewReceipt(id: number) {
   if (openingReceiptId.value != null) {
     return
@@ -96,6 +103,49 @@ async function viewReceipt(id: number) {
   }
 }
 
+function listFilters(): Record<string, string | number> {
+  const query: Record<string, string | number> = {}
+  if (q.value.trim()) {
+    query.q = q.value.trim()
+  }
+  if (filterUnitId.value != null) {
+    query.org_unit_id = filterUnitId.value
+  }
+  if (filterStatus.value === 'active') {
+    query.is_active = 1
+  }
+  if (filterStatus.value === 'inactive') {
+    query.is_active = 0
+  }
+
+  return query
+}
+
+async function exportRows() {
+  if (exporting.value) {
+    return
+  }
+
+  exporting.value = true
+  try {
+    const stamp = new Date().toISOString().slice(0, 10)
+    await downloadReportFile(
+      '/organizational-structure/org-delegations/export',
+      listFilters(),
+      `backup-${stamp}.csv`,
+      'text/csv',
+    )
+    toast.success('Exportación descargada')
+  }
+  catch (e: unknown) {
+    const err = e as { message?: string }
+    toast.error(err?.message || 'No se pudo exportar el listado de Backup')
+  }
+  finally {
+    exporting.value = false
+  }
+}
+
 async function load() {
   loading.value = true
   try {
@@ -106,10 +156,7 @@ async function load() {
       query: {
         page: pagination.value.current_page,
         per_page: pagination.value.per_page,
-        ...(q.value.trim() ? { q: q.value.trim() } : {}),
-        ...(filterUnitId.value != null ? { org_unit_id: filterUnitId.value } : {}),
-        ...(filterStatus.value === 'active' ? { is_active: 1 } : {}),
-        ...(filterStatus.value === 'inactive' ? { is_active: 0 } : {}),
+        ...listFilters(),
       },
     })
     rows.value = res.data
@@ -235,6 +282,18 @@ onMounted(async () => {
             <Icon name="i-lucide-arrow-left" class="mr-2 h-4 w-4" />
             Volver
           </Button>
+          <Button
+            variant="outline"
+            :disabled="exporting"
+            @click="exportRows"
+          >
+            <Icon
+              :name="exporting ? 'i-lucide-loader-2' : 'i-lucide-download'"
+              class="mr-2 h-4 w-4"
+              :class="exporting ? 'animate-spin' : ''"
+            />
+            Exportar
+          </Button>
           <PermissionGate :any-permission="['estructura_org_editar', 'suplencias_delegaciones_crear']">
             <Button @click="router.push('/settings/organizational-structure/delegations/create')">
               <Icon name="i-lucide-plus" class="mr-2 h-4 w-4" />
@@ -314,6 +373,7 @@ onMounted(async () => {
                   <TableHead>Área</TableHead>
                   <TableHead>Desde</TableHead>
                   <TableHead>Hasta</TableHead>
+                  <TableHead>Días laborales</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead class="text-right">
                     Acciones
@@ -334,6 +394,9 @@ onMounted(async () => {
                   </TableCell>
                   <TableCell class="whitespace-nowrap text-sm tabular-nums">
                     {{ String(d.ends_on).slice(0, 10) }}
+                  </TableCell>
+                  <TableCell class="whitespace-nowrap text-sm tabular-nums">
+                    {{ formatBusinessDays(d.business_days) }}
                   </TableCell>
                   <TableCell>
                     <Badge :variant="d.is_active ? 'default' : 'secondary'">
