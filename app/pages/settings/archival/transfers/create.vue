@@ -25,6 +25,7 @@ const editingActId = computed(() => {
 const hydratingEdit = ref(false)
 const saving = ref(false)
 const submitAttempted = ref(false)
+const loadingEligible = ref(false)
 const orgUnitId = ref<number | null>(null)
 const units = ref<Array<{ id: number, name: string, code: string, assigned?: boolean }>>([])
 const eligibleFiles = ref<Awaited<ReturnType<typeof api.fetchTransferEligibleFiles>>>([])
@@ -61,13 +62,38 @@ function defaultOrgUnitId(): number | null {
   return null
 }
 
+function queryString(name: string): string | null {
+  const raw = route.query[name]
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (value == null || value === '') {
+    return null
+  }
+
+  return String(value).trim() || null
+}
+
+function applyCreateQueryDefaults() {
+  const kind = queryString('transfer_kind')
+  if (kind === 'primary' || kind === 'secondary') {
+    form.value.transfer_kind = kind
+  }
+
+  const rawUnit = Number(queryString('org_unit_id'))
+  if (Number.isFinite(rawUnit) && units.value.some(unit => unit.id === rawUnit)) {
+    orgUnitId.value = rawUnit
+    return
+  }
+
+  orgUnitId.value = defaultOrgUnitId()
+}
+
 async function loadUnits() {
   units.value = await api.fetchTransferAllowedOrgUnits()
   if (editingActId.value != null) {
     return
   }
 
-  orgUnitId.value = defaultOrgUnitId()
+  applyCreateQueryDefaults()
 }
 
 async function loadTrdSetting() {
@@ -100,10 +126,16 @@ async function loadEligible(preserveSelection = false) {
     return
   }
 
-  eligibleFiles.value = await api.fetchTransferEligibleFiles(
-    form.value.transfer_kind,
-    orgUnitId.value,
-  )
+  loadingEligible.value = true
+  try {
+    eligibleFiles.value = await api.fetchTransferEligibleFiles(
+      form.value.transfer_kind,
+      orgUnitId.value,
+    )
+  }
+  finally {
+    loadingEligible.value = false
+  }
 }
 
 function mergeFilesIntoEligible(files: Array<{
@@ -197,6 +229,44 @@ const {
   page: eligiblePage,
 } = useClientPagination(() => eligibleFiles.value)
 
+const pageFileIds = computed(() => pagedEligibleFiles.value.map(file => Number(file.id)))
+
+const pageSelectState = computed((): boolean | 'indeterminate' => {
+  const ids = pageFileIds.value
+  if (ids.length === 0) {
+    return false
+  }
+
+  const selectedCount = ids.filter(id => isEligibleFileSelected(id)).length
+  if (selectedCount === 0) {
+    return false
+  }
+  if (selectedCount === ids.length) {
+    return true
+  }
+
+  return 'indeterminate'
+})
+
+function onSelectPage(checked: boolean) {
+  const ids = pageFileIds.value
+  if (checked) {
+    const merged = new Set([...selectedFileIds.value.map(Number), ...ids])
+    selectedFileIds.value = [...merged]
+    return
+  }
+
+  selectedFileIds.value = selectedFileIds.value.filter(fileId => !ids.includes(Number(fileId)))
+}
+
+function retentionDate(file: (typeof eligibleFiles.value)[number]): string {
+  if (form.value.transfer_kind === 'secondary') {
+    return file.archival_central_ends_at ?? '—'
+  }
+
+  return file.archival_management_ends_at ?? '—'
+}
+
 watch(() => eligibleFiles.value.length, () => {
   resetEligiblePage()
 })
@@ -252,64 +322,48 @@ onMounted(async () => {
 </script>
 
 <template>
-  <SettingsLayout :wide="true">
-    <div class="flex w-full max-w-2xl flex-col gap-4">
-      <PageBackButton to="/settings/archival/transfers">
-        Actas
-      </PageBackButton>
-      <h2 class="text-2xl font-bold tracking-tight">
-        {{ editingActId ? 'Editar borrador de acta' : 'Nueva acta de transferencia' }}
-      </h2>
-      <p class="text-sm text-muted-foreground">
-        Solo puede elaborar actas del área que tiene designada. El PDF se radica en la serie, subserie y tipo documental configurados para esa área.
-      </p>
+  <SettingsLayout :wide="true" hide-intro>
+    <div class="flex w-full flex-col gap-4">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="min-w-0 space-y-1">
+          <PageBackButton to="/settings/archival/transfers">
+            Actas
+          </PageBackButton>
+          <h2 class="text-2xl font-bold tracking-tight">
+            {{ editingActId ? 'Editar borrador de acta' : 'Nueva acta de transferencia' }}
+          </h2>
+          <p class="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+            Solo puede elaborar actas del área que tiene designada. El PDF se radica en la ubicación TRD configurada para esa área.
+          </p>
+        </div>
+        <Button
+          class="shrink-0"
+          :disabled="saving || missingTrd || orgUnitId == null || selectedFileIds.length === 0 || hydratingEdit"
+          @click="submit"
+        >
+          {{ editingActId ? (saving ? 'Guardando…' : 'Guardar borrador') : (saving ? 'Creando…' : 'Crear acta (borrador)') }}
+        </Button>
+      </div>
 
       <Card>
-        <CardContent class="space-y-4 pt-6">
-          <div class="space-y-2">
-            <Label>Código acta *</Label>
-            <Input v-model="form.act_code" />
-          </div>
-          <div class="space-y-2">
-            <Label for="transfer-create-org-unit">Área productora *</Label>
-            <ArchivalSingleMultiselect
-              id="transfer-create-org-unit"
-              :key="`unit-${unitOptions.length}`"
-              v-model="orgUnitId"
-              coerce-number
-              :options="unitOptions"
-              :disabled="editingActId != null || units.length === 0"
-              :can-clear="editingActId == null"
-              placeholder="Buscar y seleccionar un área…"
-              no-options-text="No tiene áreas productoras asignadas"
-              no-results-text="Sin coincidencias"
-              :class="archivalMultiselectWarningClass(submitAttempted && orgUnitId == null)"
-            >
-              <template #option="{ option }">
-                <div class="archival-ms-option">
-                  <span class="archival-ms-option-title">{{ option.title }}</span>
-                  <span v-if="option.subtitle" class="archival-ms-option-subtitle">{{ option.subtitle }}</span>
-                </div>
-              </template>
-            </ArchivalSingleMultiselect>
-            <p v-if="!units.length" class="text-xs text-destructive">
-              No tiene un área productora asignada. Solicite su designación en estructura organizacional.
-            </p>
-            <p v-else-if="missingTrd" class="text-xs text-destructive">
-              Falta configurar dónde se radica el PDF del acta (serie / subserie / tipo).
-              <NuxtLink class="underline" to="/settings/archival/transfers/trd-filing">
-                Ir a configuración
-              </NuxtLink>
-            </p>
-            <p v-else-if="trdLabel" class="text-xs text-muted-foreground">
-              Radicación del PDF: {{ trdLabel }}
-            </p>
-          </div>
-          <div class="grid gap-4 sm:grid-cols-2">
+        <CardHeader class="gap-2">
+          <CardTitle class="text-base leading-snug">
+            Datos del acta
+          </CardTitle>
+          <CardDescription>
+            Identificación, área y tipo de transferencia (primaria o secundaria).
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-4">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div class="space-y-2">
+              <Label>Código acta *</Label>
+              <Input v-model="form.act_code" class="h-11" />
+            </div>
             <div class="space-y-2">
               <Label>Tipo *</Label>
               <Select v-model="form.transfer_kind" :disabled="editingActId != null">
-                <SelectTrigger>
+                <SelectTrigger class="h-11">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -325,56 +379,141 @@ onMounted(async () => {
             </div>
             <div class="space-y-2">
               <Label>Fecha acta *</Label>
-              <Input v-model="form.act_date" type="date" />
+              <Input v-model="form.act_date" type="date" class="h-11" />
+            </div>
+            <div class="space-y-2">
+              <Label for="transfer-create-org-unit">Área productora *</Label>
+              <ArchivalSingleMultiselect
+                id="transfer-create-org-unit"
+                :key="`unit-${unitOptions.length}`"
+                v-model="orgUnitId"
+                coerce-number
+                :options="unitOptions"
+                :disabled="editingActId != null || units.length === 0"
+                :can-clear="editingActId == null"
+                placeholder="Buscar y seleccionar un área…"
+                no-options-text="No tiene áreas productoras asignadas"
+                no-results-text="Sin coincidencias"
+                :class="archivalMultiselectWarningClass(submitAttempted && orgUnitId == null)"
+              >
+                <template #option="{ option }">
+                  <div class="archival-ms-option">
+                    <span class="archival-ms-option-title">{{ option.title }}</span>
+                    <span v-if="option.subtitle" class="archival-ms-option-subtitle">{{ option.subtitle }}</span>
+                  </div>
+                </template>
+              </ArchivalSingleMultiselect>
             </div>
           </div>
           <div class="space-y-2">
             <Label>Descripción</Label>
-            <Textarea v-model="form.description" rows="3" />
+            <Textarea v-model="form.description" rows="2" />
           </div>
 
-          <div class="space-y-2 border-t pt-4">
-            <Label>Expedientes con plazo cumplido</Label>
-            <p class="text-xs text-muted-foreground">
-              El acta transfiere expedientes, no documentos sueltos. Si la TRD de un documento indica selección, conservación o eliminación se registra en el expediente (metadatos del documento), no aquí.
-            </p>
-            <p v-if="orgUnitId == null" class="text-xs text-muted-foreground">
-              Seleccione el área para listar expedientes elegibles.
-            </p>
-            <p v-else-if="!eligibleFiles.length" class="text-xs text-muted-foreground">
-              No hay expedientes cerrados listos para esta transferencia (plazo TRD vencido).
-            </p>
-            <template v-else>
-              <div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>{{ selectedFileIds.length }} seleccionado(s) · {{ eligibleRangeLabel }}</span>
-                <div v-if="eligiblePageCount > 1" class="flex gap-1">
-                  <Button type="button" size="sm" variant="outline" class="h-7 px-2" :disabled="eligiblePage <= 1" @click="goToPreviousEligiblePage">
-                    Anterior
-                  </Button>
-                  <Button type="button" size="sm" variant="outline" class="h-7 px-2" :disabled="eligiblePage >= eligiblePageCount" @click="goToNextEligiblePage">
-                    Siguiente
-                  </Button>
-                </div>
-              </div>
-              <div class="flex flex-col gap-2 rounded border p-3">
-                <Checkbox
-                  v-for="eligibleFile in pagedEligibleFiles"
-                  :key="eligibleFile.id"
-                  :model-value="isEligibleFileSelected(eligibleFile.id)"
-                  @update:model-value="onFileCheckboxChange(eligibleFile.id, $event === true)"
-                >
-                  <span>
-                    <span class="font-mono text-xs">{{ eligibleFile.file_number }}</span>
-                    — {{ eligibleFile.title }}
-                  </span>
-                </Checkbox>
-              </div>
-            </template>
-          </div>
+          <Alert v-if="!units.length" variant="destructive">
+            <AlertTitle>Sin área asignada</AlertTitle>
+            <AlertDescription>
+              Solicite su designación en estructura organizacional para elaborar actas.
+            </AlertDescription>
+          </Alert>
+          <Alert v-else-if="missingTrd" variant="destructive">
+            <AlertTitle>Falta la ubicación TRD del acta</AlertTitle>
+            <AlertDescription>
+              Configure serie, subserie y tipo documental del PDF.
+              <NuxtLink class="ml-1 underline" to="/settings/archival/transfers/trd-filing">
+                Ir a ubicación TRD del acta
+              </NuxtLink>
+            </AlertDescription>
+          </Alert>
+          <p v-else-if="trdLabel" class="rounded-lg border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+            Radicación del PDF:
+            <span class="font-medium text-foreground">{{ trdLabel }}</span>
+          </p>
+        </CardContent>
+      </Card>
 
-          <Button :disabled="saving || missingTrd || orgUnitId == null || selectedFileIds.length === 0 || hydratingEdit" @click="submit">
-            {{ editingActId ? (saving ? 'Guardando…' : 'Guardar borrador') : (saving ? 'Creando…' : 'Crear acta (borrador)') }}
-          </Button>
+      <Card>
+        <CardHeader class="gap-2">
+          <CardTitle class="text-base leading-snug">
+            Expedientes con plazo cumplido
+          </CardTitle>
+          <CardDescription>
+            El acta transfiere expedientes del repositorio, no documentos sueltos. {{ selectedFileIds.length }} seleccionado(s).
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-4">
+          <div v-if="loadingEligible" class="flex justify-center py-10">
+            <Icon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+          <div
+            v-else-if="orgUnitId == null"
+            class="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground"
+          >
+            Seleccione el área productora para listar expedientes elegibles.
+          </div>
+          <div
+            v-else-if="eligibleFiles.length === 0"
+            class="rounded-lg border border-dashed px-4 py-10 text-center text-sm text-muted-foreground"
+          >
+            No hay expedientes cerrados con el plazo TRD vencido para esta transferencia.
+          </div>
+          <template v-else>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>{{ eligibleRangeLabel }}</span>
+              <div v-if="eligiblePageCount > 1" class="flex gap-1">
+                <Button type="button" size="sm" variant="outline" class="h-8 px-2" :disabled="eligiblePage <= 1" @click="goToPreviousEligiblePage">
+                  Anterior
+                </Button>
+                <Button type="button" size="sm" variant="outline" class="h-8 px-2" :disabled="eligiblePage >= eligiblePageCount" @click="goToNextEligiblePage">
+                  Siguiente
+                </Button>
+              </div>
+            </div>
+            <div class="overflow-x-auto rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead class="w-12">
+                      <Checkbox
+                        bare
+                        :checked="pageSelectState"
+                        aria-label="Seleccionar expedientes de esta página"
+                        @update:checked="onSelectPage($event === true)"
+                      />
+                    </TableHead>
+                    <TableHead>Número</TableHead>
+                    <TableHead>Título</TableHead>
+                    <TableHead>Docs</TableHead>
+                    <TableHead>Fin de plazo</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-for="eligibleFile in pagedEligibleFiles" :key="eligibleFile.id">
+                    <TableCell>
+                      <Checkbox
+                        bare
+                        :checked="isEligibleFileSelected(eligibleFile.id)"
+                        :aria-label="`Seleccionar ${eligibleFile.file_number}`"
+                        @update:checked="onFileCheckboxChange(eligibleFile.id, $event === true)"
+                      />
+                    </TableCell>
+                    <TableCell class="font-mono text-sm whitespace-nowrap">
+                      {{ eligibleFile.file_number }}
+                    </TableCell>
+                    <TableCell class="font-medium">
+                      {{ eligibleFile.title }}
+                    </TableCell>
+                    <TableCell class="tabular-nums">
+                      {{ eligibleFile.documents_count ?? eligibleFile.documents?.length ?? 0 }}
+                    </TableCell>
+                    <TableCell class="text-sm tabular-nums whitespace-nowrap">
+                      {{ retentionDate(eligibleFile) }}
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+          </template>
         </CardContent>
       </Card>
     </div>
