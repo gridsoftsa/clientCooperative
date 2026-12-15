@@ -4,7 +4,15 @@ export interface TrdTableRow {
   id: number
   org_unit_id: number
   notes?: string | null
-  org_unit?: { id: number; name: string; code: string; is_document_producer?: boolean }
+  org_unit?: {
+    id: number
+    name: string
+    code: string
+    is_document_producer?: boolean
+    org_office?: { id: number; name: string; code: string } | null
+  }
+  versions_count?: number
+  latest_version?: Pick<TrdVersionRow, 'id' | 'trd_table_id' | 'version_number' | 'status'> | null
   versions?: TrdVersionRow[]
 }
 
