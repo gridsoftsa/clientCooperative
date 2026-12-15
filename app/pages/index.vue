@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { permissionNameImpliesGestionDocumental } from '~/constants/application-domains'
 import { currentCalendarMonthDateRange } from '~/utils/dateInputValue'
 
 definePageMeta({
@@ -7,13 +8,29 @@ definePageMeta({
   key: route => route.path,
 })
 
-const { hasPermission } = usePermissions()
+const { hasPermission, permissions } = usePermissions()
 
 const showVentanilla = computed(() => hasPermission('ventanilla_dashboard_ver'))
 const showCredits = computed(() => hasPermission('dashboard_ver'))
 const showBoth = computed(() => showVentanilla.value && showCredits.value)
 
-const mainTab = computed(() => (showCredits.value ? 'credits' : 'ventanilla'))
+const hasGestionDocumentalPermission = computed(() =>
+  permissions.value.some(permissionNameImpliesGestionDocumental),
+)
+
+const mainTab = computed(() => {
+  if (showVentanilla.value && hasGestionDocumentalPermission.value) {
+    return 'ventanilla'
+  }
+
+  return showCredits.value ? 'credits' : 'ventanilla'
+})
+
+const activeMainTab = ref(mainTab.value)
+
+watch(mainTab, (tab) => {
+  activeMainTab.value = tab
+})
 
 const initialMonth = currentCalendarMonthDateRange()
 const filterDateFrom = ref(initialMonth.from)
@@ -68,7 +85,7 @@ watch([filterDateFrom, filterDateTo], ([from, to]) => {
 
     <Tabs
       v-if="showBoth"
-      :default-value="mainTab"
+      v-model="activeMainTab"
       class="w-full"
     >
       <TabsList class="grid h-auto w-full grid-cols-1 gap-1.5 p-1.5 sm:grid-cols-2">
