@@ -341,6 +341,11 @@ export const navMenu: NavMenu[] = [
             permission: 'trd_tablas_ver',
           },
           {
+            title: 'Ubicación TRD del acta',
+            link: '/settings/archival/transfers/trd-filing',
+            anyPermission: ['trd_tablas_editar', 'trd_tablas_ver', 'trd_catalogo_ver'],
+          },
+          {
             title: 'Ciclo de vida',
             link: '/settings/archival/lifecycle',
             anyPermission: ['trd_ciclo_vida_ver', 'trd_tablas_ver', 'trd_catalogo_ver'],
@@ -349,11 +354,6 @@ export const navMenu: NavMenu[] = [
             title: 'Transferencias',
             link: '/settings/archival/transfers',
             anyPermission: ['trd_ciclo_vida_ver', 'trd_tablas_ver', 'trd_catalogo_ver'],
-          },
-          {
-            title: 'Ubicación TRD del acta',
-            link: '/settings/archival/transfers/trd-filing',
-            anyPermission: ['trd_tablas_editar', 'trd_tablas_ver', 'trd_catalogo_ver'],
           },
           {
             title: 'Disposición final',
