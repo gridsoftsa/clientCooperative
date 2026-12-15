@@ -18,7 +18,7 @@ interface Shortcut {
   badgeKey?: BadgeKey
 }
 
-const { hasModule, hasPermission, hasAnyPermission } = usePermissions()
+const { hasModule, permissions } = usePermissions()
 const { user } = useAuth()
 const { $api } = useNuxtApp()
 const communicationsApi = useCommunicationsApi()
@@ -44,19 +44,27 @@ const heroTitle = computed(() => {
 })
 
 const attentionCount = computed(() => {
-  return (badges.value.ventanilla ?? 0)
-    + (badges.value.classification ?? 0)
-    + (badges.value.communications ?? 0)
-    + (badges.value.collaborations ?? 0)
-    + (badges.value.workflow ?? 0)
+  const keys = new Set(
+    visibleShortcuts.value
+      .map(shortcut => shortcut.badgeKey)
+      .filter((key): key is BadgeKey => Boolean(key)),
+  )
+
+  return (keys.has('ventanilla') ? (badges.value.ventanilla ?? 0) : 0)
+    + (keys.has('classification') ? (badges.value.classification ?? 0) : 0)
+    + (keys.has('communications') ? (badges.value.communications ?? 0) : 0)
+    + (keys.has('collaborations') ? (badges.value.collaborations ?? 0) : 0)
+    + (keys.has('workflow') ? (badges.value.workflow ?? 0) : 0)
 })
 
 const heroSubtitle = computed(() => {
+  const showsVentanilla = visibleShortcuts.value.some(shortcut => shortcut.badgeKey === 'ventanilla')
+
   if (!badgesReady.value) {
     return 'Estamos revisando tu bandeja…'
   }
 
-  if (overdueFilings.value > 0) {
+  if (showsVentanilla && overdueFilings.value > 0) {
     return overdueFilings.value === 1
       ? 'Hay 1 radicado vencido. Empieza por el punto rojo.'
       : `Hay ${badgeLabel(overdueFilings.value)} radicados vencidos. Empieza por el punto rojo.`
@@ -66,6 +74,10 @@ const heroSubtitle = computed(() => {
     return attentionCount.value === 1
       ? 'Tienes 1 asunto pendiente. Revisa y no lo dejes enfriar.'
       : `Tienes ${badgeLabel(attentionCount.value)} asuntos pendientes. Revisa y ponte al día.`
+  }
+
+  if (!showsVentanilla) {
+    return 'No hay pendientes en los accesos de tu rol.'
   }
 
   return 'Hoy no hay vencidos. Si entra algo, el punto rojo te avisa.'
@@ -169,22 +181,26 @@ const shortcuts: Shortcut[] = [
   },
 ]
 
+function shortcutIsGranted(shortcut: Shortcut): boolean {
+  const granted = permissions.value
+
+  if (shortcut.anyPermission?.length) {
+    return shortcut.anyPermission.some(permission => granted.includes(permission))
+  }
+
+  if (shortcut.permission) {
+    return granted.includes(shortcut.permission)
+  }
+
+  return false
+}
+
 const visibleShortcuts = computed(() => {
   if (!hasModule('gestion_documental')) {
     return []
   }
 
-  return shortcuts.filter((shortcut) => {
-    if (shortcut.anyPermission?.length) {
-      return hasAnyPermission(shortcut.anyPermission)
-    }
-
-    if (shortcut.permission) {
-      return hasPermission(shortcut.permission)
-    }
-
-    return false
-  })
+  return shortcuts.filter(shortcutIsGranted)
 })
 
 const arriveShortcut = computed(() => visibleShortcuts.value.find(shortcut => shortcut.role === 'arrive'))
@@ -314,31 +330,45 @@ function statusLine(shortcut: Shortcut): string {
   return 'Nada pendiente por aquí.'
 }
 
+function visibleBadgeKeys(): Set<BadgeKey> {
+  return new Set(
+    visibleShortcuts.value
+      .map(shortcut => shortcut.badgeKey)
+      .filter((key): key is BadgeKey => Boolean(key)),
+  )
+}
+
 async function loadBadges(): Promise<void> {
+  const keys = visibleBadgeKeys()
   const next: Partial<Record<BadgeKey, number>> = {}
   const jobs: Array<Promise<void>> = []
 
-  if (hasPermission('ventanilla_ver') || hasPermission('ventanilla_clasificar') || hasPermission('ventanilla_dashboard_ver')) {
+  if (keys.has('ventanilla') || keys.has('classification')) {
     jobs.push($api<{ data: VentanillaHomeDashboardData }>('/dashboard/ventanilla-summary').then((response) => {
-      next.ventanilla = response.data.open_filings ?? 0
-      next.classification = response.data.pending_classification ?? 0
-      overdueFilings.value = response.data.sla?.red ?? 0
+      if (keys.has('ventanilla')) {
+        next.ventanilla = response.data.open_filings ?? 0
+        overdueFilings.value = response.data.sla?.red ?? 0
+      }
+
+      if (keys.has('classification')) {
+        next.classification = response.data.pending_classification ?? 0
+      }
     }).catch(() => undefined))
   }
 
-  if (hasPermission('comunicados_ver')) {
+  if (keys.has('communications')) {
     jobs.push(communicationsApi.fetchDashboard().then((dashboard: CommunicationDashboard) => {
       next.communications = dashboard.stats.unread ?? 0
     }).catch(() => undefined))
   }
 
-  if (hasPermission('workflow_ver')) {
+  if (keys.has('workflow')) {
     jobs.push(workflowApi.fetchTasks({ scope: 'mine', status: 'open', per_page: 5 }).then((response) => {
       next.workflow = response.meta?.total ?? 0
     }).catch(() => undefined))
   }
 
-  if (hasPermission('workflow_colaborar')) {
+  if (keys.has('collaborations')) {
     jobs.push(workflowApi.fetchMyPendingCollaborations().then((rows) => {
       next.collaborations = rows.length
     }).catch(() => undefined))
@@ -349,11 +379,17 @@ async function loadBadges(): Promise<void> {
   badgesReady.value = true
 }
 
-onMounted(() => {
-  if (visibleShortcuts.value.length > 0) {
-    void loadBadges()
+watch(visibleShortcuts, (shortcuts) => {
+  if (shortcuts.length === 0) {
+    badges.value = {}
+    overdueFilings.value = 0
+    badgesReady.value = true
+    return
   }
-})
+
+  badgesReady.value = false
+  void loadBadges()
+}, { immediate: true })
 </script>
 
 <template>

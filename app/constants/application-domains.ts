@@ -186,7 +186,7 @@ export type OrgStaffLinkRoleHint = {
   permissions?: string[]
 }
 
-function permissionNameImpliesGestionDocumental(permissionName: string): boolean {
+export function permissionNameImpliesGestionDocumental(permissionName: string): boolean {
   const category = permissionName.split('_')[0] ?? ''
 
   return getPermissionApplicationDomain(category) === 'gestion_documental'

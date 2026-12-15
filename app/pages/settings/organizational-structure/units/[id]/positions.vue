@@ -27,7 +27,13 @@ const positions = ref<OrgPositionRow[]>([])
 const loading = ref(true)
 const saving = ref(false)
 const deactivatingId = ref<number | null>(null)
+const deactivateDialogOpen = ref(false)
+const pendingDeactivatePosition = ref<OrgPositionRow | null>(null)
+const editDeactivateDialogOpen = ref(false)
 const editingId = ref<number | null>(null)
+const loadedIsActive = ref(true)
+const deactivateConfirmed = ref(false)
+const deactivationReason = ref('')
 
 const unitOptions = ref<Array<{ id: number, label: string }>>([])
 const peerPositions = ref<Array<{ id: number, name: string, code: string }>>([])
@@ -67,6 +73,9 @@ const areaManagerConflict = computed(() => {
 
 function resetForm() {
   editingId.value = null
+  loadedIsActive.value = true
+  deactivateConfirmed.value = false
+  deactivationReason.value = ''
   legacyCode.value = null
   codeSuffix.value = ''
   chargesSelectedArea.value = 'no'
@@ -210,6 +219,7 @@ async function startEdit(position: OrgPositionRow) {
     return
   hydratingReportTo.value = true
   editingId.value = position.id
+  loadedIsActive.value = position.is_active
   const suffix = splitOrgPositionAreaCode(unit.value.code, position.code)
   legacyCode.value = suffix == null ? position.code : null
   codeSuffix.value = suffix ?? ''
@@ -274,6 +284,15 @@ async function handleSubmit() {
     return
   }
 
+  const turningOff = editingId.value != null && loadedIsActive.value && form.value.is_active === false
+  if (turningOff && !deactivateConfirmed.value) {
+    editDeactivateDialogOpen.value = true
+    return
+  }
+  const reason = deactivationReason.value
+  deactivateConfirmed.value = false
+  deactivationReason.value = ''
+
   saving.value = true
   try {
     const body = {
@@ -287,6 +306,7 @@ async function handleSubmit() {
       valid_to: form.value.valid_to.trim() || null,
       sync_manager_position_name_to_unit: chargesSelectedArea.value === 'yes',
       ...(suffix !== '' ? { code_suffix: suffix } : { code: legacyCode.value }),
+      ...(turningOff ? { deactivation_reason: reason.trim() === '' ? null : reason.trim() } : {}),
     }
     if (editingId.value == null) {
       await $api('/organizational-structure/org-positions', { method: 'POST', body })
@@ -308,13 +328,28 @@ async function handleSubmit() {
   }
 }
 
-async function deactivatePosition(id: number) {
+function askDeactivatePosition(position: OrgPositionRow) {
   if (!canEdit.value || deactivatingId.value != null)
     return
-  deactivatingId.value = id
+  pendingDeactivatePosition.value = position
+  deactivateDialogOpen.value = true
+}
+
+async function confirmDeactivatePosition(reason: string) {
+  const position = pendingDeactivatePosition.value
+  if (!position || !canEdit.value || deactivatingId.value != null)
+    return
+  deactivatingId.value = position.id
   try {
-    await $api(`/organizational-structure/org-positions/${id}/deactivate`, { method: 'PATCH' })
+    await $api(`/organizational-structure/org-positions/${position.id}/deactivate`, {
+      method: 'PATCH',
+      body: {
+        deactivation_reason: reason.trim() === '' ? null : reason.trim(),
+      },
+    })
     toast.success('Cargo inactivado')
+    deactivateDialogOpen.value = false
+    pendingDeactivatePosition.value = null
     await loadPositions()
   }
   catch (error: any) {
@@ -323,6 +358,13 @@ async function deactivatePosition(id: number) {
   finally {
     deactivatingId.value = null
   }
+}
+
+function confirmEditDeactivation(reason: string) {
+  deactivationReason.value = reason
+  deactivateConfirmed.value = true
+  editDeactivateDialogOpen.value = false
+  void handleSubmit()
 }
 
 onMounted(async () => {
@@ -538,7 +580,7 @@ onMounted(async () => {
                           size="sm"
                           class="h-8 px-2 text-xs"
                           :disabled="deactivatingId === position.id"
-                          @click="deactivatePosition(position.id)"
+                          @click="askDeactivatePosition(position)"
                         >
                           Desactivar
                         </Button>
@@ -552,5 +594,29 @@ onMounted(async () => {
         </Card>
       </template>
     </div>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar cargo"
+      :description="`¿Está seguro de desactivar el cargo ${pendingDeactivatePosition?.name ?? ''}?`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="deactivatingId != null"
+      @confirm="confirmDeactivatePosition"
+    />
+    <ConfirmWithReasonDialog
+      v-model:open="editDeactivateDialogOpen"
+      title="Desactivar cargo"
+      description="¿Está seguro de desactivar este cargo?"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="saving"
+      @confirm="confirmEditDeactivation"
+    />
   </SettingsLayout>
 </template>

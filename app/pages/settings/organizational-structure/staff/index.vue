@@ -201,13 +201,18 @@ function askDeactivate(staff: OrgStaffListItem) {
   deactivateDialogOpen.value = true
 }
 
-async function confirmDeactivate() {
+async function confirmDeactivate(reason: string) {
   const staff = pendingDeactivateStaff.value
   if (!staff || !hasPermission('estructura_org_desactivar') || deactivatingId.value != null)
     return
   deactivatingId.value = staff.id
   try {
-    await $api(`/organizational-structure/org-staff/${staff.id}/deactivate`, { method: 'PATCH' })
+    await $api(`/organizational-structure/org-staff/${staff.id}/deactivate`, {
+      method: 'PATCH',
+      body: {
+        deactivation_reason: reason.trim() === '' ? null : reason.trim(),
+      },
+    })
     toast.success('Funcionario inactivado')
     deactivateDialogOpen.value = false
     pendingDeactivateStaff.value = null
@@ -432,28 +437,17 @@ onMounted(async () => {
       </Card>
     </div>
 
-    <AlertDialog v-model:open="deactivateDialogOpen">
-      <AlertDialogContent class="max-w-md">
-        <AlertDialogHeader>
-          <AlertDialogTitle>Desactivar funcionario</AlertDialogTitle>
-          <AlertDialogDescription>
-            ¿Está seguro de desactivar a {{ pendingDeactivateName }}? Su cargo, área y agencia se conservan.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel :disabled="deactivatingId != null">
-            Cancelar
-          </AlertDialogCancel>
-          <Button
-            type="button"
-            variant="destructive"
-            :disabled="deactivatingId != null"
-            @click="confirmDeactivate"
-          >
-            Desactivar
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar funcionario"
+      :description="`¿Está seguro de desactivar a ${pendingDeactivateName}? Su cargo, área y agencia se conservan.`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="deactivatingId != null"
+      @confirm="confirmDeactivate"
+    />
   </SettingsLayout>
 </template>

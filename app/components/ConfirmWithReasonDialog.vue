@@ -68,8 +68,11 @@ function onConfirm() {
           rows="3"
           class="min-h-20 resize-y"
         />
-        <p class="text-xs text-muted-foreground">
+        <p v-if="minLength > 0" class="text-xs text-muted-foreground">
           Mínimo {{ minLength }} caracteres.
+        </p>
+        <p v-else class="text-xs text-muted-foreground">
+          Opcional.
         </p>
       </div>
       <div class="flex w-full flex-row flex-wrap items-center justify-center gap-2 pt-2 sm:gap-3">

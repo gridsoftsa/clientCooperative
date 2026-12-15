@@ -21,6 +21,8 @@ const filterQuery = ref('')
 const filterUnitId = ref<number | null>(null)
 const filterStatus = ref<'all' | 'active' | 'inactive'>('all')
 const deactivatingId = ref<number | null>(null)
+const deactivateDialogOpen = ref(false)
+const pendingDeactivatePosition = ref<OrgPositionRow | null>(null)
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
 
 const unitFilterOptions = computed(() => [
@@ -129,13 +131,28 @@ function changePerPage(size: number) {
   void fetchPositions()
 }
 
-async function deactivatePosition(id: number) {
+function askDeactivatePosition(position: OrgPositionRow) {
   if (!hasPermission('estructura_org_desactivar') || deactivatingId.value != null)
     return
-  deactivatingId.value = id
+  pendingDeactivatePosition.value = position
+  deactivateDialogOpen.value = true
+}
+
+async function confirmDeactivatePosition(reason: string) {
+  const position = pendingDeactivatePosition.value
+  if (!position || !hasPermission('estructura_org_desactivar') || deactivatingId.value != null)
+    return
+  deactivatingId.value = position.id
   try {
-    await $api(`/organizational-structure/org-positions/${id}/deactivate`, { method: 'PATCH' })
+    await $api(`/organizational-structure/org-positions/${position.id}/deactivate`, {
+      method: 'PATCH',
+      body: {
+        deactivation_reason: reason.trim() === '' ? null : reason.trim(),
+      },
+    })
     toast.success('Cargo inactivado')
+    deactivateDialogOpen.value = false
+    pendingDeactivatePosition.value = null
     await fetchPositions()
   } catch (e: any) {
     toast.error(e?.data?.message || 'No se pudo inactivar')
@@ -283,7 +300,7 @@ onMounted(async () => {
                         size="sm"
                         class="h-8 gap-1.5 px-2 text-xs"
                         :disabled="deactivatingId === p.id"
-                        @click="deactivatePosition(p.id)"
+                        @click="askDeactivatePosition(p)"
                       >
                         <Icon name="i-lucide-ban" class="size-4 shrink-0" />
                         Desactivar
@@ -309,5 +326,17 @@ onMounted(async () => {
         </CardContent>
       </Card>
     </div>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar cargo"
+      :description="`¿Está seguro de desactivar el cargo ${pendingDeactivatePosition?.name ?? ''}?`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="deactivatingId != null"
+      @confirm="confirmDeactivatePosition"
+    />
   </SettingsLayout>
 </template>

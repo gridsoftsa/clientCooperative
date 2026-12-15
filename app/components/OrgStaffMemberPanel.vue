@@ -172,6 +172,9 @@ const ubicacionForm = ref({
 })
 
 const savingDatos = ref(false)
+const deactivateDialogOpen = ref(false)
+const deactivateConfirmed = ref(false)
+const deactivationReason = ref('')
 const savingUbicacion = ref(false)
 const loadingCatalogs = ref(false)
 
@@ -228,6 +231,13 @@ function staffLabel(s: OrgStaffListItem): string {
 
 function onStaffActiveChange(value: boolean) {
   datosForm.value.is_active = value
+}
+
+function confirmStaffDeactivation(reason: string) {
+  deactivationReason.value = reason
+  deactivateConfirmed.value = true
+  deactivateDialogOpen.value = false
+  void handleSubmitDatos()
 }
 
 async function loadUsersIfAllowed() {
@@ -1030,6 +1040,14 @@ async function handleSubmitDatos() {
 
   savingDatos.value = true
   try {
+    const turningOff = Boolean(summary.value?.is_active) && datosForm.value.is_active === false
+    if (turningOff && !deactivateConfirmed.value) {
+      deactivateDialogOpen.value = true
+      return
+    }
+    const reason = deactivationReason.value
+    deactivateConfirmed.value = false
+    deactivationReason.value = ''
     await $api(`/organizational-structure/org-staff/${props.staffId}`, {
       method: 'PUT',
       body: {
@@ -1045,6 +1063,7 @@ async function handleSubmitDatos() {
         document_number: datosForm.value.document_number.trim() || null,
         date_of_birth: datosForm.value.date_of_birth.trim(),
         is_active: datosForm.value.is_active,
+        ...(turningOff ? { deactivation_reason: reason.trim() === '' ? null : reason.trim() } : {}),
       },
     })
     toast.success('Datos actualizados')
@@ -1500,7 +1519,7 @@ watch(
               <CardHeader class="gap-2">
                 <CardTitle class="leading-snug">Estado del registro</CardTitle>
                 <CardDescription v-if="!readOnly" class="leading-relaxed">
-                  Use el interruptor para activar o inactivar el registro; al editar se muestra el estado guardado.
+                  Al inactivar se pide confirmación. El motivo es opcional y queda guardado. El cargo, el área y la agencia se conservan.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -1512,6 +1531,12 @@ watch(
                   :disabled="readOnly"
                   @update:model-value="onStaffActiveChange"
                 />
+                <p
+                  v-if="!datosForm.is_active && summary?.deactivation_reason"
+                  class="mt-3 text-sm leading-relaxed text-muted-foreground"
+                >
+                  Motivo registrado: {{ summary.deactivation_reason }}
+                </p>
               </CardContent>
             </Card>
 
@@ -1910,6 +1935,19 @@ watch(
         </div>
       </TabsContent>
     </Tabs>
+    <ConfirmWithReasonDialog
+      v-if="!readOnly"
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar funcionario"
+      description="¿Está seguro de desactivar este funcionario? Su cargo, área y agencia se conservan."
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="savingDatos"
+      @confirm="confirmStaffDeactivation"
+    />
   </div>
 </template>
 

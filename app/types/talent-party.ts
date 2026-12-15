@@ -20,6 +20,7 @@ export interface TalentPartySummary {
   address?: string | null
   postal_code?: string | null
   is_active?: boolean
+  deactivation_reason?: string | null
   trd_table_id: number
   org_unit_id: number
   org_unit: TalentPartyOrgUnit | null

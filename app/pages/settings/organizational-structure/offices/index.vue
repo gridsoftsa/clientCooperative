@@ -26,6 +26,8 @@ const filterType = ref<'all' | OrgOffice['office_type']>('all')
 const filterCity = ref('all')
 const filterStatus = ref<'all' | 'active' | 'inactive'>('all')
 const deactivatingId = ref<number | null>(null)
+const deactivateDialogOpen = ref(false)
+const pendingDeactivateOffice = ref<OrgOffice | null>(null)
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
 const pagination = ref({
   current_page: 1,
@@ -141,13 +143,28 @@ function changePerPage(size: number) {
   void fetchOffices()
 }
 
-async function deactivateOffice(id: number) {
+function askDeactivateOffice(office: OrgOffice) {
   if (!hasAnyPermission(['estructura_org_desactivar', 'sucursales_eliminar', 'sucursales_editar']) || deactivatingId.value != null)
     return
-  deactivatingId.value = id
+  pendingDeactivateOffice.value = office
+  deactivateDialogOpen.value = true
+}
+
+async function confirmDeactivateOffice(reason: string) {
+  const office = pendingDeactivateOffice.value
+  if (!office || !hasAnyPermission(['estructura_org_desactivar', 'sucursales_eliminar', 'sucursales_editar']) || deactivatingId.value != null)
+    return
+  deactivatingId.value = office.id
   try {
-    await $api(`/organizational-structure/org-offices/${id}/deactivate`, { method: 'PATCH' })
+    await $api(`/organizational-structure/org-offices/${office.id}/deactivate`, {
+      method: 'PATCH',
+      body: {
+        deactivation_reason: reason.trim() === '' ? null : reason.trim(),
+      },
+    })
     toast.success('Agencia inactivada')
+    deactivateDialogOpen.value = false
+    pendingDeactivateOffice.value = null
     await fetchOffices()
   } catch (e: any) {
     toast.error(e?.data?.message || 'No se pudo inactivar')
@@ -303,7 +320,7 @@ onMounted(() => {
                           size="sm"
                           class="h-8 gap-1.5 px-2 text-xs"
                           :disabled="deactivatingId === o.id"
-                          @click="deactivateOffice(o.id)"
+                          @click="askDeactivateOffice(o)"
                         >
                           <Icon name="i-lucide-ban" class="size-4 shrink-0" />
                           Desactivar
@@ -329,5 +346,17 @@ onMounted(() => {
         </CardContent>
       </Card>
     </div>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar agencia"
+      :description="`¿Está seguro de desactivar la agencia ${pendingDeactivateOffice?.name ?? ''}?`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="deactivatingId != null"
+      @confirm="confirmDeactivateOffice"
+    />
   </SettingsLayout>
 </template>

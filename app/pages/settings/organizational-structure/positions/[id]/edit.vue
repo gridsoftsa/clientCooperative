@@ -45,6 +45,10 @@ const form = ref({
 })
 
 const saving = ref(false)
+const loadedIsActive = ref(true)
+const deactivateDialogOpen = ref(false)
+const deactivateConfirmed = ref(false)
+const deactivationReason = ref('')
 
 const areaManagerConflict = computed(() => {
   if (chargesSelectedArea.value !== 'yes' || !unitManagerReference.value) {
@@ -76,6 +80,13 @@ async function loadUnitManagerReference(orgUnitId: number | null): Promise<void>
 
 function onPositionActiveChange(value: boolean) {
   form.value.is_active = value
+}
+
+function confirmPositionDeactivation(reason: string) {
+  deactivationReason.value = reason
+  deactivateConfirmed.value = true
+  deactivateDialogOpen.value = false
+  void handleSubmit()
 }
 
 const unitSelectOptions = computed(() =>
@@ -251,6 +262,7 @@ async function loadPosition() {
       valid_from: toDateInputValue(p.valid_from),
       valid_to: toDateInputValue(p.valid_to),
     }
+    loadedIsActive.value = Boolean(p.is_active)
     const mgrName = p.org_unit?.manager_position_name?.trim() ?? ''
     const posName = p.name.trim()
     chargesSelectedArea.value = mgrName !== '' && mgrName === posName ? 'yes' : 'no'
@@ -278,6 +290,15 @@ async function handleSubmit() {
     return
   }
 
+  const turningOff = loadedIsActive.value && form.value.is_active === false
+  if (turningOff && !deactivateConfirmed.value) {
+    deactivateDialogOpen.value = true
+    return
+  }
+  const reason = deactivationReason.value
+  deactivateConfirmed.value = false
+  deactivationReason.value = ''
+
   saving.value = true
   try {
     await $api(`/organizational-structure/org-positions/${positionId.value}`, {
@@ -293,6 +314,7 @@ async function handleSubmit() {
         valid_from: form.value.valid_from.trim(),
         valid_to: form.value.valid_to.trim() || null,
         sync_manager_position_name_to_unit: chargesSelectedArea.value === 'yes',
+        ...(turningOff ? { deactivation_reason: reason.trim() === '' ? null : reason.trim() } : {}),
       },
     })
     toast.success('Cargo actualizado. Si marcó «a cargo del área», revise en el área el jefe (funcionario) y el nombre del cargo de referencia.')
@@ -449,5 +471,17 @@ onMounted(() => {
         </div>
       </form>
     </div>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar cargo"
+      :description="`¿Está seguro de desactivar el cargo ${form.name.trim() || ''}?`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="saving"
+      @confirm="confirmPositionDeactivation"
+    />
   </SettingsLayout>
 </template>

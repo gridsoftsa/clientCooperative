@@ -24,7 +24,11 @@ const filterStatus = ref<'all' | 'active' | 'inactive'>('all')
 const filterProducer = ref<'all' | 'yes' | 'no'>('all')
 const filterHierarchy = ref<'all' | 'roots' | number>('all')
 const deactivatingId = ref<number | null>(null)
+const deactivateDialogOpen = ref(false)
+const pendingDeactivateUnit = ref<OrgUnitRow | null>(null)
 const deactivatingPositionId = ref<number | null>(null)
+const deactivatePositionDialogOpen = ref(false)
+const pendingDeactivatePosition = ref<{ unitId: number, position: OrgPositionRow } | null>(null)
 const activatingId = ref<number | null>(null)
 const expandedUnitId = ref<number | null>(null)
 const unitPositions = ref<Record<number, OrgPositionRow[]>>({})
@@ -243,15 +247,31 @@ async function toggleUnitPositions(unitId: number) {
   }
 }
 
-async function deactivateNestedPosition(unitId: number, positionId: number) {
+function askDeactivateNestedPosition(unitId: number, position: OrgPositionRow) {
   if (!hasPermission('estructura_org_desactivar') || deactivatingPositionId.value != null) {
     return
   }
-  deactivatingPositionId.value = positionId
+  pendingDeactivatePosition.value = { unitId, position }
+  deactivatePositionDialogOpen.value = true
+}
+
+async function confirmDeactivateNestedPosition(reason: string) {
+  const pending = pendingDeactivatePosition.value
+  if (!pending || !hasPermission('estructura_org_desactivar') || deactivatingPositionId.value != null) {
+    return
+  }
+  deactivatingPositionId.value = pending.position.id
   try {
-    await $api(`/organizational-structure/org-positions/${positionId}/deactivate`, { method: 'PATCH' })
+    await $api(`/organizational-structure/org-positions/${pending.position.id}/deactivate`, {
+      method: 'PATCH',
+      body: {
+        deactivation_reason: reason.trim() === '' ? null : reason.trim(),
+      },
+    })
     toast.success('Cargo inactivado')
-    await loadPositionsForUnit(unitId)
+    deactivatePositionDialogOpen.value = false
+    pendingDeactivatePosition.value = null
+    await loadPositionsForUnit(pending.unitId)
     await refreshUnitsKeepingPage()
   }
   catch (e: unknown) {
@@ -274,18 +294,28 @@ function managerLabel(unit: OrgUnitRow): string {
   return name || '—'
 }
 
-async function deactivateUnit(id: number) {
+function askDeactivateUnit(unit: OrgUnitRow) {
   if (!hasPermission('estructura_org_desactivar') || deactivatingId.value != null)
     return
-  const confirmed = window.confirm(
-    '¿Inactivar esta área? El código seguirá reservado: no podrá crear otra con el mismo código. Si más adelante la necesita, use Activar.',
-  )
-  if (!confirmed)
+  pendingDeactivateUnit.value = unit
+  deactivateDialogOpen.value = true
+}
+
+async function confirmDeactivateUnit(reason: string) {
+  const unit = pendingDeactivateUnit.value
+  if (!unit || !hasPermission('estructura_org_desactivar') || deactivatingId.value != null)
     return
-  deactivatingId.value = id
+  deactivatingId.value = unit.id
   try {
-    await $api(`/organizational-structure/org-units/${id}/deactivate`, { method: 'PATCH' })
+    await $api(`/organizational-structure/org-units/${unit.id}/deactivate`, {
+      method: 'PATCH',
+      body: {
+        deactivation_reason: reason.trim() === '' ? null : reason.trim(),
+      },
+    })
     toast.success('Área inactivada')
+    deactivateDialogOpen.value = false
+    pendingDeactivateUnit.value = null
     await refreshUnitsKeepingPage()
   } catch (e: any) {
     toast.error(e?.data?.message || 'No se pudo inactivar')
@@ -503,7 +533,7 @@ onMounted(async () => {
                         size="sm"
                         class="h-8 gap-1.5 px-2 text-xs"
                         :disabled="deactivatingId === u.id"
-                        @click="deactivateUnit(u.id)"
+                        @click="askDeactivateUnit(u)"
                       >
                         <Icon name="i-lucide-ban" class="size-4 shrink-0" />
                         Desactivar
@@ -588,7 +618,7 @@ onMounted(async () => {
                                   size="sm"
                                   class="h-8 gap-1.5 px-2 text-xs"
                                   :disabled="deactivatingPositionId === position.id"
-                                  @click="deactivateNestedPosition(u.id, position.id)"
+                                  @click="askDeactivateNestedPosition(u.id, position)"
                                 >
                                   <Icon name="i-lucide-ban" class="size-4 shrink-0" />
                                   Desactivar
@@ -620,5 +650,29 @@ onMounted(async () => {
         </CardContent>
       </Card>
     </div>
+    <ConfirmWithReasonDialog
+      v-model:open="deactivateDialogOpen"
+      title="Desactivar área"
+      :description="`¿Está seguro de desactivar el área ${pendingDeactivateUnit?.name ?? ''}? El código queda reservado y puede reactivarla después.`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="deactivatingId != null"
+      @confirm="confirmDeactivateUnit"
+    />
+    <ConfirmWithReasonDialog
+      v-model:open="deactivatePositionDialogOpen"
+      title="Desactivar cargo"
+      :description="`¿Está seguro de desactivar el cargo ${pendingDeactivatePosition?.position.name ?? ''}?`"
+      reason-label="Motivo"
+      reason-placeholder="Puede indicar por qué se desactiva"
+      confirm-text="Desactivar"
+      cancel-text="Cancelar"
+      :min-length="0"
+      :loading="deactivatingPositionId != null"
+      @confirm="confirmDeactivateNestedPosition"
+    />
   </SettingsLayout>
 </template>
