@@ -341,11 +341,6 @@ export const navMenu: NavMenu[] = [
             permission: 'trd_tablas_ver',
           },
           {
-            title: 'Reportes archivísticos',
-            link: '/settings/archival/reports',
-            anyPermission: ['trd_catalogo_ver', 'trd_tablas_ver', 'trd_reportes_ver'],
-          },
-          {
             title: 'Ciclo de vida',
             link: '/settings/archival/lifecycle',
             anyPermission: ['trd_ciclo_vida_ver', 'trd_tablas_ver', 'trd_catalogo_ver'],
@@ -374,6 +369,11 @@ export const navMenu: NavMenu[] = [
             title: 'Auditoría catálogo/TRD',
             link: '/gestion-documental/auditoria?area=trd',
             anyPermission: ['trd_auditoria_ver', 'auditoria_ver'],
+          },
+          {
+            title: 'Reportes archivísticos',
+            link: '/settings/archival/reports',
+            anyPermission: ['trd_catalogo_ver', 'trd_tablas_ver', 'trd_reportes_ver'],
           },
         ],
       },

@@ -77,29 +77,13 @@ const router = useRouter()
           </CardContent>
         </Card>
 
-        <Card class="cursor-pointer transition-colors hover:bg-muted/40" @click="router.push('/settings/archival/reports')">
-          <CardHeader>
-            <CardTitle class="text-base">
-              Reportes archivísticos
-            </CardTitle>
-            <CardDescription class="leading-relaxed">
-              Catálogo, versiones TRD, uso del catálogo y retención efectiva (exportación Excel/PDF).
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="secondary" @click.stop="router.push('/settings/archival/reports')">
-              Ver reportes
-            </Button>
-          </CardContent>
-        </Card>
-
         <Card class="cursor-pointer transition-colors hover:bg-muted/40" @click="router.push('/settings/archival/lifecycle')">
           <CardHeader>
             <CardTitle class="text-base">
               Ciclo de vida y transferencias
             </CardTitle>
             <CardDescription class="leading-relaxed">
-              Gestión → central → histórico; transferencias manuales o automáticas según tiempos TRD.
+              Gestión → central → histórico de los expedientes del repositorio por área (crédito, ventanilla y demás). La transferencia se hace con acta.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -170,6 +154,22 @@ const router = useRouter()
           <CardContent>
             <Button variant="secondary" @click.stop="router.push('/settings/archival/disposition')">
               Ver actas
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card class="cursor-pointer transition-colors hover:bg-muted/40" @click="router.push('/settings/archival/reports')">
+          <CardHeader>
+            <CardTitle class="text-base">
+              Reportes archivísticos
+            </CardTitle>
+            <CardDescription class="leading-relaxed">
+              Catálogo, versiones TRD, uso del catálogo y retención efectiva (exportación Excel/PDF).
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button variant="secondary" @click.stop="router.push('/settings/archival/reports')">
+              Ver reportes
             </Button>
           </CardContent>
         </Card>

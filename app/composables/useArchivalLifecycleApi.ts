@@ -1,9 +1,15 @@
 export interface ArchivalLifecycleDocumentRow {
   id: number
-  credit_application_id: number
+  kind?: 'archival_file' | 'credit_document'
+  file_number?: string | null
+  credit_application_id?: number
   credit_application_code?: string | null
   title?: string
+  source?: string | null
+  source_label?: string | null
+  file_type?: { id: number, name: string } | null
   org_unit?: { id: number, name: string, code: string } | null
+  documents_count?: number
   doc_document_type?: { id: number, code: string, name: string } | null
   archival_phase: string
   archival_origin_date?: string | null
@@ -11,6 +17,8 @@ export interface ArchivalLifecycleDocumentRow {
   archival_central_ends_at?: string | null
   archival_historical_ends_at?: string | null
   eligible_next_phase?: string | null
+  can_transfer_to_next_phase?: boolean
+  transfer_blocked_reason?: string | null
   procedure_text?: string | null
   final_disposition?: string | null
   transfer_logs?: Array<{
@@ -131,6 +139,25 @@ export function useArchivalLifecycleApi() {
       { query },
     )
     return res.data.rows ?? []
+  }
+
+  async function fetchLifecycleFiles(query: Record<string, string | number | boolean | undefined>) {
+    const res = await $api<{
+      data: ArchivalLifecycleDocumentRow[]
+      meta?: { current_page: number, last_page: number, per_page: number, total: number }
+    }>(
+      '/archival/lifecycle/files',
+      { query },
+    )
+    return {
+      rows: res.data ?? [],
+      meta: res.meta ?? {
+        current_page: 1,
+        last_page: 1,
+        per_page: 10,
+        total: res.data?.length ?? 0,
+      },
+    }
   }
 
   async function fetchLifecycleDocument(id: number) {
@@ -323,6 +350,7 @@ export function useArchivalLifecycleApi() {
 
   return {
     fetchLifecycleDocuments,
+    fetchLifecycleFiles,
     fetchLifecycleDocument,
     transferDocument,
     runAutomaticTransfers,
