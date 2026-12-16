@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
+import { messageFromFetchError } from '~/utils/http-error-message'
 
 definePageMeta({
   layout: 'default',
@@ -27,11 +28,11 @@ async function fetchProducerUnits() {
   loadingUnits.value = true
   try {
     const res = await $api<{ data: OrgUnitOption[] }>('/organizational-structure/org-units', {
-      query: { per_page: 200, is_active: true },
+      query: { per_page: 200, is_active: 1, is_document_producer: 1 },
     })
-    units.value = (res.data ?? []).filter(u => u.is_document_producer)
-  } catch {
-    toast.error('No se pudieron cargar las áreas productoras')
+    units.value = res.data ?? []
+  } catch (error: unknown) {
+    toast.error(messageFromFetchError(error, 'No se pudieron cargar las áreas productoras'))
     units.value = []
   } finally {
     loadingUnits.value = false
