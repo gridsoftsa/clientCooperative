@@ -29,7 +29,8 @@ interface OrgChartNode {
 definePageMeta({
   layout: 'default',
   middleware: 'permission',
-  permissions: 'estructura_org_ver',
+  permissions: 'estructura_org_organigrama_ver',
+  permissionsStrict: true,
 })
 
 const { $api } = useNuxtApp()

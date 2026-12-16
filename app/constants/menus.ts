@@ -252,7 +252,13 @@ export const navMenu: NavMenu[] = [
         title: 'Estructura',
         icon: 'i-lucide-file-text',
         module: 'gestion_documental',
-        permission: 'estructura_org_ver',
+        anyPermission: [
+          'estructura_org_ver',
+          'estructura_org_organigrama_ver',
+          'grupos_trabajo_ver',
+          'suplencias_delegaciones_ver',
+          'estructura_org_importar_ver',
+        ],
         children: [
           {
             title: 'Resumen',
@@ -293,7 +299,8 @@ export const navMenu: NavMenu[] = [
           {
             title: 'Organigrama',
             link: '/settings/organizational-structure/tree',
-            permission: 'estructura_org_ver',
+            permission: 'estructura_org_organigrama_ver',
+            strictPermission: true,
           },
           {
             title: 'Grupos y comités',

@@ -4,6 +4,8 @@ declare module '#app' {
   interface PageMeta {
     /** Requiere todos estos permisos (AND). */
     permissionsAll?: string | string[]
+    /** Si es true, no aplica el bypass de super_admin. */
+    permissionsStrict?: boolean
     /** Requiere todos estos módulos de producto activos. */
     modules?: Array<'creditos' | 'gestion_documental'>
   }

@@ -5,6 +5,8 @@ export interface NavLink {
   new?: boolean
   permission?: string
   anyPermission?: string[]
+  /** Si es true, no aplica el bypass de super_admin. */
+  strictPermission?: boolean
   role?: string
   anyRole?: string[]
   adminOnly?: boolean

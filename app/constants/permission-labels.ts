@@ -358,6 +358,7 @@ const PERMISSION_LABEL_OVERRIDES: Record<string, string> = {
   trd_auditoria_ver: 'Consultar auditoría catálogo y TRD',
   estructura_org_importar_ver: 'Ver importación de estructura organizacional',
   estructura_org_importar_ejecutar: 'Ejecutar importación de estructura organizacional',
+  estructura_org_organigrama_ver: 'Ver organigrama',
   estructura_org_crear: 'Crear sedes, áreas, cargos o funcionarios',
   estructura_org_desactivar: 'Desactivar o reactivar sedes, áreas, cargos o funcionarios',
   trd_catalogo_crear: 'Crear series, subseries y tipos documentales',

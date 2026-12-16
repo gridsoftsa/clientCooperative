@@ -32,7 +32,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
   }
 
   const { user, fetchUser } = useAuth()
-  const { hasAnyPermission, hasAllPermissions, hasAllModules } = usePermissions()
+  const { hasAnyPermission, hasAllPermissions, hasAnyPermissionStrict, hasAllPermissionsStrict, hasAllModules } = usePermissions()
 
   // Asegurarse de que el usuario esté cargado antes de verificar permisos
   // El middleware auth.global debería haberlo cargado, pero por si acaso
@@ -63,9 +63,11 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
 
   /** Todos los permisos requeridos (AND). Útil p. ej. settings + plantillas. */
   const requiredAll = to.meta.permissionsAll as string | string[] | undefined
+  const permissionsStrict = Boolean(to.meta.permissionsStrict)
   if (requiredAll) {
     const all: string[] = typeof requiredAll === 'string' ? [requiredAll] : requiredAll
-    if (all.length > 0 && !hasAllPermissions(all)) {
+    const allowedAll = permissionsStrict ? hasAllPermissionsStrict(all) : hasAllPermissions(all)
+    if (all.length > 0 && !allowedAll) {
       if (to.path === '/unauthorized') {
         return
       }
@@ -91,8 +93,10 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
     permissions = requiredPermissions
   }
 
+  const allowed = permissionsStrict ? hasAnyPermissionStrict(permissions) : hasAnyPermission(permissions)
+
   // Verificar si tiene alguno de los permisos requeridos
-  if (!hasAnyPermission(permissions)) {
+  if (!allowed) {
     // Evitar ciclo infinito
     if (to.path === '/unauthorized') {
       return

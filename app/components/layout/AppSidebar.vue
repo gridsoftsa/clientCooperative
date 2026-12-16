@@ -22,7 +22,7 @@ const teams = computed(() => [
 const { sidebar } = useAppSettings()
 const { searchQuery } = provideSidebarNavAccordion()
 const { user: authUser } = useAuth()
-const { hasRole, hasAnyRole, hasPermission, hasAnyPermission, hasModule, hasAllModules, isAdmin } = usePermissions()
+const { hasRole, hasAnyRole, hasPermission, hasAnyPermission, hasPermissionStrict, hasAnyPermissionStrict, hasModule, hasAllModules, isAdmin } = usePermissions()
 const {
   creditArchivalLinkEnabled,
   creditArchivalLinkLoaded,
@@ -73,9 +73,16 @@ function canAccessItem(item: NavLink | NavGroup): boolean {
     return true
   }
 
+  const checkPermission = ('strictPermission' in item && item.strictPermission)
+    ? hasPermissionStrict
+    : hasPermission
+  const checkAnyPermission = ('strictPermission' in item && item.strictPermission)
+    ? hasAnyPermissionStrict
+    : hasAnyPermission
+
   // Verificar permisos individuales
   if (item.permission) {
-    const hasAccess = hasPermission(item.permission)
+    const hasAccess = checkPermission(item.permission)
     if (!hasAccess) {
       return false
     }
@@ -83,7 +90,7 @@ function canAccessItem(item: NavLink | NavGroup): boolean {
 
   // Verificar anyPermission
   if (item.anyPermission && item.anyPermission.length > 0) {
-    if (!hasAnyPermission(item.anyPermission)) {
+    if (!checkAnyPermission(item.anyPermission)) {
       return false
     }
   }
