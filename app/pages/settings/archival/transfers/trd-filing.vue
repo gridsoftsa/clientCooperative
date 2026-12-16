@@ -32,6 +32,7 @@ const orgUnitId = ref<number | null>(null)
 const seriesId = ref<number | null>(null)
 const subseriesId = ref<number | null>(null)
 const typeId = ref<number | null>(null)
+const formResetKey = ref(0)
 
 const units = ref<Array<{ id: number, name: string, code: string }>>([])
 const series = ref<DocSeriesRow[]>([])
@@ -172,6 +173,8 @@ async function save() {
     })
     toast.success(res.message ?? 'Configuración guardada')
     await loadSavedSettings()
+    formResetKey.value += 1
+    orgUnitId.value = null
   }
   catch (error: unknown) {
     toast.error(messageFromFetchError(error, 'No se pudo guardar'))
@@ -259,8 +262,8 @@ onMounted(async () => {
         </p>
       </div>
 
-      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(22rem,0.85fr)]">
-        <Card>
+      <div class="grid items-start gap-6 lg:grid-cols-[minmax(22rem,0.9fr)_minmax(0,1.1fr)]">
+        <Card class="order-2">
           <CardHeader>
             <CardTitle class="text-base">
               Ubicaciones configuradas
@@ -301,9 +304,16 @@ onMounted(async () => {
                       {{ classificationLabel(row) }}
                     </td>
                     <td class="px-3 py-2 text-right align-top">
-                      <Button variant="outline" size="sm" @click="orgUnitId = row.org_unit_id">
-                        Editar
-                      </Button>
+                      <PermissionGate permission="trd_tablas_editar">
+                        <Button
+                          variant="warning"
+                          size="sm"
+                          class="h-8 gap-1.5 px-2 text-xs"
+                          @click="orgUnitId = row.org_unit_id"
+                        >
+                          Editar
+                        </Button>
+                      </PermissionGate>
                     </td>
                   </tr>
                 </tbody>
@@ -312,7 +322,7 @@ onMounted(async () => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card class="order-1">
         <CardHeader class="pb-2">
           <CardTitle class="text-base">
             Clasificación por área
@@ -332,7 +342,7 @@ onMounted(async () => {
               <Label for="transfer-act-org-unit">Área productora *</Label>
               <ArchivalSingleMultiselect
                 id="transfer-act-org-unit"
-                :key="`unit-${unitOptions.length}`"
+                :key="`unit-${unitOptions.length}-${formResetKey}`"
                 v-model="orgUnitId"
                 coerce-number
                 :options="unitOptions"
