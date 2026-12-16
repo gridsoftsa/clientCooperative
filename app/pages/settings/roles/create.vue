@@ -40,7 +40,7 @@ const formData = ref({
 
 const permissions = ref<Permission[]>([])
 const templates = ref<RoleTemplate[]>([])
-const selectedTemplateKey = ref<string>('__none__')
+const selectedTemplateKeys = ref<string[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const { manageableDomains } = useRoleAssignmentScope()
@@ -67,30 +67,56 @@ watch(allowedProductModules, (allowed) => {
   formData.value.enabledModules = next.length > 0 ? next : [...allowed]
 }, { immediate: true })
 
-const selectedTemplateDescription = computed(() => {
-  if (selectedTemplateKey.value === '__none__') {
-    return null
-  }
-  return templates.value.find(t => t.key === selectedTemplateKey.value)?.description ?? null
-})
+const templateOptions = computed(() =>
+  templates.value.map(template => ({
+    value: template.key,
+    label: template.label,
+  })),
+)
 
-function applyRoleTemplatePermissions(templateKey: string) {
-  const template = templates.value.find(t => t.key === templateKey)
-  if (!template) {
+const selectedTemplates = computed(() =>
+  templates.value.filter(template => selectedTemplateKeys.value.includes(template.key)),
+)
+
+function applyRoleTemplatePermissions(keys: string[]) {
+  const uniqueKeys = [...new Set(keys.map(key => String(key)))]
+  if (uniqueKeys.length === 0) {
     return
   }
-  const allowed = new Set(permissions.value.map(p => p.name))
-  formData.value.permissions = template.permissions.filter(p => allowed.has(p))
-  toast.success(`Permisos cargados desde «${template.label}»`)
+
+  const allowed = new Set(permissions.value.map(permission => permission.name))
+  const merged = new Set<string>()
+  const labels: string[] = []
+
+  for (const key of uniqueKeys) {
+    const template = templates.value.find(item => item.key === key)
+    if (!template) {
+      continue
+    }
+    labels.push(template.label)
+    for (const permission of template.permissions) {
+      if (allowed.has(permission)) {
+        merged.add(permission)
+      }
+    }
+  }
+
+  if (labels.length === 0) {
+    return
+  }
+
+  formData.value.permissions = [...merged]
+  toast.success(
+    labels.length === 1
+      ? `Permisos cargados desde «${labels[0]}»`
+      : `Permisos unidos desde ${labels.length} plantillas`,
+  )
 }
 
-function onRoleTemplatePicked(value: unknown) {
-  const key = typeof value === 'string' ? value : String(value ?? '')
-  selectedTemplateKey.value = key
-  if (key === '__none__') {
-    return
-  }
-  applyRoleTemplatePermissions(key)
+function onRoleTemplatesPicked(keys: Array<string | number>) {
+  const next = keys.map(key => String(key))
+  selectedTemplateKeys.value = next
+  applyRoleTemplatePermissions(next)
 }
 
 const fetchPermissionsAndTemplates = async () => {
@@ -190,33 +216,28 @@ onMounted(() => fetchPermissionsAndTemplates())
 
               <div v-if="!loading && templates.length > 0" class="space-y-2">
                 <Label for="role-template">Plantilla (opcional)</Label>
-                <Select
+                <ArchivalMultiMultiselect
                   id="role-template"
-                  :model-value="selectedTemplateKey"
-                  @update:model-value="onRoleTemplatePicked"
+                  class="max-w-xl"
+                  :model-value="selectedTemplateKeys"
+                  :options="templateOptions"
+                  :coerce-number="false"
+                  placeholder="Buscar y seleccionar una o más plantillas…"
+                  no-options-text="No hay plantillas"
+                  no-results-text="Sin coincidencias"
+                  @update:model-value="onRoleTemplatesPicked"
+                />
+                <ul
+                  v-if="selectedTemplates.length > 0"
+                  class="space-y-1 text-sm leading-relaxed text-muted-foreground"
                 >
-                  <SelectTrigger class="w-full max-w-md">
-                    <SelectValue placeholder="Elegir plantilla de permisos" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">
-                      Sin plantilla (elegir permisos manualmente)
-                    </SelectItem>
-                    <SelectItem
-                      v-for="tpl in templates"
-                      :key="tpl.key"
-                      :value="tpl.key"
-                    >
-                      {{ tpl.label }}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <p v-if="selectedTemplateDescription" class="text-sm leading-relaxed text-muted-foreground">
-                  {{ selectedTemplateDescription }}
-                </p>
+                  <li v-for="template in selectedTemplates" :key="template.key">
+                    <span class="font-medium text-foreground">{{ template.label }}.</span>
+                    {{ template.description }}
+                  </li>
+                </ul>
                 <p v-else class="text-sm leading-relaxed text-muted-foreground">
-                  Al elegir una plantilla se reemplazan los permisos seleccionados por los de esa plantilla.
-                  Puedes ajustarlos después con el buscador de abajo.
+                  Puede elegir varias plantillas: se unen sus permisos. Después puede ajustarlos abajo.
                 </p>
               </div>
             </CardContent>
