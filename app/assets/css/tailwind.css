@@ -505,8 +505,14 @@ html.dark .multiselect.multiselect-municipality .multiselect-search,
 /* Al abrir, la etiqueta no debe tapar el input de búsqueda. Si queda enfocado
    con el menú cerrado (típico en un diálogo), hay que seguir viendo lo elegido. */
 .archival-single-multiselect.multiselect.is-open .multiselect-single-label,
+.archival-single-multiselect.multiselect.is-open .multiselect-multiple-label,
 .archival-single-multiselect.multiselect.is-open .multiselect-placeholder {
   display: none !important;
+}
+
+.archival-single-multiselect .multiselect-multiple-label {
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .archival-single-multiselect.multiselect.is-open .multiselect-search {

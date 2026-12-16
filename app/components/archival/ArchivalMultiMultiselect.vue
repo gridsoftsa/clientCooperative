@@ -18,6 +18,8 @@ const props = withDefaults(
     valueProp?: string
     label?: string
     coerceNumber?: boolean
+    /** Una sola línea de 2.75rem, igual que el buscador de los listados. */
+    singleLine?: boolean
   }>(),
   {
     searchable: true,
@@ -26,6 +28,7 @@ const props = withDefaults(
     noOptionsText: 'Sin opciones',
     noResultsText: 'Sin coincidencias',
     coerceNumber: true,
+    singleLine: false,
   },
 )
 
@@ -53,13 +56,14 @@ const innerModel = computed({
   <Multiselect
     :id="id"
     v-model="innerModel"
-    mode="tags"
+    :mode="singleLine ? 'multiple' : 'tags'"
     :object="false"
     v-bind="$attrs"
     :options="options ?? []"
     :value-prop="valueProp"
     :label="label"
     :searchable="searchable"
+    :can-clear="singleLine"
     :close-on-select="false"
     :append-to-body="true"
     :close-on-scroll="false"
@@ -68,7 +72,7 @@ const innerModel = computed({
     :placeholder="placeholder"
     :no-options-text="noOptionsText"
     :no-results-text="noResultsText"
-    class="archival-multi-multiselect"
+    :class="singleLine ? 'archival-single-multiselect' : 'archival-multi-multiselect'"
     @open="onArchivalMultiselectOpen"
   />
 </template>

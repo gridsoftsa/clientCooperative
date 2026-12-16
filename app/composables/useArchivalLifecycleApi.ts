@@ -141,13 +141,12 @@ export function useArchivalLifecycleApi() {
     return res.data.rows ?? []
   }
 
-  async function fetchLifecycleFiles(query: Record<string, string | number | boolean | undefined>) {
+  async function fetchLifecycleFiles(query: URLSearchParams) {
     const res = await $api<{
       data: ArchivalLifecycleDocumentRow[]
       meta?: { current_page: number, last_page: number, per_page: number, total: number }
     }>(
-      '/archival/lifecycle/files',
-      { query },
+      `/archival/lifecycle/files?${query.toString()}`,
     )
     return {
       rows: res.data ?? [],

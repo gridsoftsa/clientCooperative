@@ -17,9 +17,9 @@ const api = useArchivalLifecycleApi()
 
 const loading = ref(false)
 const rows = ref<ArchivalLifecycleDocumentRow[]>([])
-const orgUnitFilter = ref<string>('all')
-const phaseFilter = ref<string>('all')
-const sourceFilter = ref<string>('all')
+const orgUnitIds = ref<number[]>([])
+const phaseFilters = ref<string[]>([])
+const sourceFilters = ref<string[]>([])
 const filterQuery = ref('')
 const eligibleOnly = ref(false)
 const units = ref<Array<{ id: number, name: string, code: string }>>([])
@@ -34,7 +34,6 @@ const pagination = ref({
 })
 
 const sourceFilterOptions = [
-  { value: 'all', label: 'Todos los orígenes' },
   { value: 'credit_application', label: 'Solicitud de crédito' },
   { value: 'ventanilla_filing', label: 'Radicación ventanilla' },
   { value: 'talent_party', label: 'Talento humano' },
@@ -43,6 +42,16 @@ const sourceFilterOptions = [
   { value: 'entity_registration', label: 'Registro de entidad' },
   { value: 'migration', label: 'Migración documental' },
 ]
+
+const orgUnitOptions = computed(() => units.value.map(unit => ({
+  value: unit.id,
+  label: `${unit.name} (${unit.code})`,
+})))
+
+const phaseOptions = computed(() => Object.entries(ARCHIVAL_PHASE_LABELS).map(([value, label]) => ({
+  value,
+  label,
+})))
 
 async function loadUnits() {
   try {
@@ -59,15 +68,26 @@ async function loadUnits() {
 async function load() {
   loading.value = true
   try {
-    const result = await api.fetchLifecycleFiles({
-      org_unit_id: orgUnitFilter.value === 'all' ? undefined : Number(orgUnitFilter.value),
-      phase: phaseFilter.value === 'all' ? undefined : phaseFilter.value,
-      source: sourceFilter.value === 'all' ? undefined : sourceFilter.value,
-      q: filterQuery.value.trim() || undefined,
-      eligible_transfer: eligibleOnly.value ? 1 : undefined,
-      page: pagination.value.current_page,
-      per_page: pagination.value.per_page,
-    })
+    const query = new URLSearchParams()
+    query.set('page', String(pagination.value.current_page))
+    query.set('per_page', String(pagination.value.per_page))
+    const search = filterQuery.value.trim()
+    if (search !== '') {
+      query.set('q', search)
+    }
+    if (eligibleOnly.value) {
+      query.set('eligible_transfer', '1')
+    }
+    for (const id of orgUnitIds.value) {
+      query.append('org_unit_ids[]', String(id))
+    }
+    for (const phase of phaseFilters.value) {
+      query.append('phases[]', phase)
+    }
+    for (const source of sourceFilters.value) {
+      query.append('sources[]', source)
+    }
+    const result = await api.fetchLifecycleFiles(query)
     rows.value = result.rows
     pagination.value = result.meta
   } catch {
@@ -127,12 +147,12 @@ watch(filterQuery, () => {
   }, 400)
 })
 
-watch([orgUnitFilter, phaseFilter, sourceFilter, eligibleOnly], () => {
+watch([orgUnitIds, phaseFilters, sourceFilters, eligibleOnly], () => {
   if (!filtersReady.value) {
     return
   }
   resetToFirstPageAndFetch()
-})
+}, { deep: true })
 
 onMounted(async () => {
   await loadUnits()
@@ -168,7 +188,7 @@ onMounted(async () => {
 
       <Card>
         <CardContent class="space-y-4 pt-6">
-          <div class="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div class="grid grid-cols-1 items-end gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-5">
             <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2 xl:col-span-1">
               <Label for="lifecycle-search" class="text-xs text-muted-foreground">Buscar</Label>
               <Input
@@ -180,55 +200,43 @@ onMounted(async () => {
               />
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
-              <Label class="text-xs text-muted-foreground">Área productora</Label>
-              <Select v-model="orgUnitFilter">
-                <SelectTrigger class="h-11">
-                  <SelectValue placeholder="Todas" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    Todas
-                  </SelectItem>
-                  <SelectItem v-for="u in units" :key="u.id" :value="String(u.id)">
-                    {{ u.name }} ({{ u.code }})
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <Label for="lifecycle-org-unit" class="text-xs text-muted-foreground">Área productora</Label>
+              <ArchivalMultiMultiselect
+                id="lifecycle-org-unit"
+                v-model="orgUnitIds"
+                single-line
+                :options="orgUnitOptions"
+                placeholder="Todas"
+              />
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
-              <Label class="text-xs text-muted-foreground">Origen</Label>
-              <Select v-model="sourceFilter">
-                <SelectTrigger class="h-11">
-                  <SelectValue placeholder="Todos" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="option in sourceFilterOptions" :key="option.value" :value="option.value">
-                    {{ option.label }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <Label for="lifecycle-source" class="text-xs text-muted-foreground">Origen</Label>
+              <ArchivalMultiMultiselect
+                id="lifecycle-source"
+                v-model="sourceFilters"
+                single-line
+                :coerce-number="false"
+                :options="sourceFilterOptions"
+                placeholder="Todos los orígenes"
+              />
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
-              <Label class="text-xs text-muted-foreground">Fase</Label>
-              <Select v-model="phaseFilter">
-                <SelectTrigger class="h-11">
-                  <SelectValue placeholder="Todas" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">
-                    Todas
-                  </SelectItem>
-                  <SelectItem v-for="(label, key) in ARCHIVAL_PHASE_LABELS" :key="key" :value="key">
-                    {{ label }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <Label for="lifecycle-phase" class="text-xs text-muted-foreground">Fase</Label>
+              <ArchivalMultiMultiselect
+                id="lifecycle-phase"
+                v-model="phaseFilters"
+                single-line
+                :coerce-number="false"
+                :options="phaseOptions"
+                placeholder="Todas"
+              />
             </div>
-            <div class="flex items-end gap-2 pb-1">
-              <Checkbox id="eligible" v-model="eligibleOnly" />
-              <Label for="eligible" class="cursor-pointer text-sm leading-snug">
-                Solo pendientes de transferencia
-              </Label>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <Label class="invisible text-xs text-muted-foreground" aria-hidden="true">Pendientes</Label>
+              <label for="eligible" class="flex h-11 cursor-pointer items-center gap-2 rounded-md border border-input bg-transparent px-3 shadow-xs">
+                <Checkbox id="eligible" v-model="eligibleOnly" bare />
+                <span class="truncate text-sm">Solo pendientes de transferencia</span>
+              </label>
             </div>
           </div>
 
