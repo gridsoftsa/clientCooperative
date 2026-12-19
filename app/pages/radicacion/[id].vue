@@ -495,11 +495,54 @@ const isGerenciaOnlyView = computed(
     'director_agencia',
   ]),
 )
+/** Nombre de quien aprobó como analista (campo plano o relación anidada; el id numérico se ignora). */
+const analystReviewApprovedByName = computed((): string => {
+  const app = application.value
+  const candidates: unknown[] = [
+    app?.analyst_review_approved_by_name,
+    app?.analyst_review_approved_by?.name,
+    app?.analyst_review_approved_by_user?.name,
+  ]
+  for (const c of candidates) {
+    if (typeof c === 'string' && c.trim() !== '') {
+      return c.trim()
+    }
+  }
+  // Respaldo mientras la API no envíe el nombre: actor del evento de aprobación del analista en la trazabilidad.
+  const events: unknown[] = Array.isArray(app?.timeline) ? app.timeline : []
+  for (const ev of events as Array<Record<string, any>>) {
+    if (ev?.event_key !== 'analyst_approved_review') {
+      continue
+    }
+    const name = ev?.actor?.name
+    if (typeof name === 'string' && name.trim() !== '') {
+      return name.trim()
+    }
+  }
+  return ''
+})
 const gerenciaBriefConcepts = computed(() => {
   const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+  const normalize = (value: string): string => value.replace(/\s+/g, ' ').trim()
+  const approvedAt = application.value?.analyst_review_approved_at
+  const analystMeta = [
+    analystReviewApprovedByName.value ? `Elaborado por: ${analystReviewApprovedByName.value}` : '',
+    approvedAt && formatEventDate(approvedAt) !== '-' ? `Fecha: ${formatEventDate(approvedAt)}` : '',
+  ].filter(Boolean).join(' · ')
+  // Concepto registrado en la decisión de la radicación (máx. 2000 caracteres en API).
+  const radicacionConcept = text(application.value?.analyst_review_approved_concept)
+  // Concepto final del cierre en Análisis y SCORE (el que va en el PDF del análisis; suele ser el más completo).
+  const scoreConcept = text(snapshotField('concepto_analista'))
+  const analystItems: Array<{ label: string, text: string, meta?: string }> = []
+  if (radicacionConcept || !scoreConcept) {
+    analystItems.push({ label: 'Concepto del analista', text: radicacionConcept, meta: analystMeta })
+  }
+  if (scoreConcept && normalize(scoreConcept) !== normalize(radicacionConcept)) {
+    analystItems.push({ label: 'Concepto del analista (Análisis y SCORE)', text: scoreConcept, meta: analystMeta })
+  }
   return [
     { label: 'Concepto del director de crédito', text: text(application.value?.credit_director_concept) },
-    { label: 'Concepto del analista', text: text(application.value?.analyst_review_approved_concept) },
+    ...analystItems,
     { label: 'Concepto del director de agencia', text: text(application.value?.agency_director_concept) },
     {
       label: 'Descripción del destino (asesor)',
@@ -3764,8 +3807,12 @@ onMounted(() => {
               <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {{ item.label }}
               </p>
-              <p class="whitespace-pre-wrap rounded-md border bg-muted/30 px-3 py-2 text-sm">
+              <!-- Texto completo: sin recorte ni altura máxima; conserva saltos de línea. -->
+              <p class="whitespace-pre-wrap break-words rounded-md border bg-muted/30 px-3 py-2 text-sm">
                 {{ item.text || 'Sin registro' }}
+              </p>
+              <p v-if="'meta' in item && item.meta" class="text-xs text-muted-foreground">
+                {{ item.meta }}
               </p>
             </div>
           </div>
