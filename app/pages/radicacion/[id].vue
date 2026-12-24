@@ -550,6 +550,31 @@ const gerenciaBriefConcepts = computed(() => {
     },
   ]
 })
+const managementDecisionEventLabels: Record<string, string> = {
+  management_approved_disbursement: 'Aprobada para desembolso',
+  management_rejected: 'Rechazada',
+  management_returned_to_credit_director: 'Devuelta al director de crédito',
+}
+/** Última decisión registrada por gerencia (la trazabilidad llega de la más reciente a la más antigua). */
+const managementDecisionRecord = computed(() => {
+  const event = timelineEvents.value.find((ev: any) => String(ev?.event_key ?? '') in managementDecisionEventLabels)
+  if (!event) {
+    return null
+  }
+  const concept = event.metadata?.concept
+  return {
+    label: managementDecisionEventLabels[String(event.event_key)],
+    concept: typeof concept === 'string' && concept.trim() !== '' ? concept.trim() : String(event.description ?? '').trim(),
+    meta: [
+      event.actor?.name ? `Registrada por: ${event.actor.name}` : '',
+      event.created_at ? `Fecha: ${formatEventDate(event.created_at)}` : '',
+    ].filter(Boolean).join(' · '),
+  }
+})
+/** Después de decidir, gerencia conserva en modo consulta los conceptos que sustentaron la decisión. */
+const showManagementDecisionRecord = computed(
+  () => hasPermission('radicacion_gerencia_decidir') && !canGerenciaDecide.value && managementDecisionRecord.value !== null,
+)
 const canCreditDirectorDecide = computed(
   () => hasPermission('radicacion_director_credito_decidir') && application.value?.status === 'Credit_Director_Review',
 )
@@ -3794,6 +3819,49 @@ onMounted(() => {
               <Icon v-if="submittingManagementDecision" name="i-lucide-loader-2" class="mr-2 h-4 w-4 animate-spin" />
               Registrar decisión de gerencia
             </Button>
+          </div>
+          <div class="space-y-3 border-t pt-4">
+            <p class="text-sm font-semibold">
+              Conceptos para la decisión
+            </p>
+            <div
+              v-for="item in gerenciaBriefConcepts"
+              :key="item.label"
+              class="space-y-1"
+            >
+              <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {{ item.label }}
+              </p>
+              <!-- Texto completo: sin recorte ni altura máxima; conserva saltos de línea. -->
+              <p class="whitespace-pre-wrap break-words rounded-md border bg-muted/30 px-3 py-2 text-sm">
+                {{ item.text || 'Sin registro' }}
+              </p>
+              <p v-if="'meta' in item && item.meta" class="text-xs text-muted-foreground">
+                {{ item.meta }}
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card v-if="showManagementDecisionRecord && managementDecisionRecord">
+        <CardHeader>
+          <CardTitle>Decisión de gerencia registrada</CardTitle>
+          <CardDescription>
+            Solo consulta: decisión de gerencia y conceptos que la sustentaron.
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-4">
+          <div class="space-y-1">
+            <p class="text-sm font-semibold">
+              {{ managementDecisionRecord.label }}
+            </p>
+            <p class="whitespace-pre-wrap break-words rounded-md border bg-muted/30 px-3 py-2 text-sm">
+              {{ managementDecisionRecord.concept || 'Sin registro' }}
+            </p>
+            <p v-if="managementDecisionRecord.meta" class="text-xs text-muted-foreground">
+              {{ managementDecisionRecord.meta }}
+            </p>
           </div>
           <div class="space-y-3 border-t pt-4">
             <p class="text-sm font-semibold">
