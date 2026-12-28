@@ -278,10 +278,6 @@ onMounted(async () => {
           Backup
         </h2>
         <div class="flex flex-wrap gap-2">
-          <Button variant="outline" @click="router.push('/settings/organizational-structure')">
-            <Icon name="i-lucide-arrow-left" class="mr-2 h-4 w-4" />
-            Volver
-          </Button>
           <Button
             variant="outline"
             :disabled="exporting"

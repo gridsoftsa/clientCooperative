@@ -169,10 +169,6 @@ onMounted(async () => {
           Grupos de trabajo y comités
         </h2>
         <div class="flex flex-wrap gap-2">
-          <Button variant="outline" class="shrink-0" @click="router.push('/settings/organizational-structure')">
-            <Icon name="i-lucide-arrow-left" class="mr-2 h-4 w-4" />
-            Volver
-          </Button>
           <PermissionGate :any-permission="['estructura_org_editar', 'grupos_trabajo_crear']">
             <Button class="shrink-0" @click="router.push('/settings/organizational-structure/work-groups/create')">
               <Icon name="i-lucide-plus" class="mr-2 h-4 w-4" />

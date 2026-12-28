@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Las sedes operativas se administran en Estructura → Agencias (misma API y datos).
+ * Las sedes operativas se administran en Configuración → Agencias (misma API y datos).
  * Radicación y usuarios siguen usando `sucursal_id` en backend; esta ruta evita pantallas duplicadas.
  */
 definePageMeta({

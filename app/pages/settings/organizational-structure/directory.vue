@@ -254,9 +254,6 @@ onMounted(async () => {
   <SettingsLayout :wide="true">
     <div class="w-full flex flex-col gap-4">
       <div class="space-y-1">
-        <PageBackButton to="/settings/organizational-structure">
-          Módulo
-        </PageBackButton>
         <h2 class="text-2xl font-bold tracking-tight">
           Directorio institucional
         </h2>

@@ -235,9 +235,6 @@ onMounted(async () => {
     <div class="w-full flex flex-col gap-4">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
-          <PageBackButton to="/settings/organizational-structure">
-            Módulo
-          </PageBackButton>
           <h2 class="text-2xl font-bold tracking-tight">
             Funcionarios
           </h2>

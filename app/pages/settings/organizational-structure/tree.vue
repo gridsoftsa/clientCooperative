@@ -501,8 +501,8 @@ onBeforeUnmount(() => {
     <div class="w-full flex flex-col gap-4">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1 max-w-3xl">
-          <PageBackButton to="/settings/organizational-structure">
-            Módulo
+          <PageBackButton to="/settings/organizational-structure/directory">
+            Directorio
           </PageBackButton>
           <h2 class="text-2xl font-bold tracking-tight">
             Organigrama

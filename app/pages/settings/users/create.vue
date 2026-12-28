@@ -585,7 +585,7 @@ watch([form, selectedRole], () => {
                     :searchable="true"
                     :can-clear="!requiresOrgStaff"
                     placeholder="Seleccione funcionario…"
-                    no-options-text="No hay funcionarios sin usuario — cree uno en Estructura organizacional"
+                    no-options-text="No hay funcionarios sin usuario — cree uno en Configuración → Funcionarios"
                     no-results-text="Sin coincidencias"
                     :class="formMultiselectErrorClass('org_staff_id')"
                   />

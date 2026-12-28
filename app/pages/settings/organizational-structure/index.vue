@@ -5,5 +5,5 @@ definePageMeta({
   permissions: 'estructura_org_ver',
 })
 
-await navigateTo('/settings/organizational-structure/offices', { replace: true })
+await navigateTo('/settings/organizational-structure/directory', { replace: true })
 </script>

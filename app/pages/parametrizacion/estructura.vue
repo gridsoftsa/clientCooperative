@@ -14,7 +14,7 @@ const sectors = sectorsForParametrizacionEstructura()
   <ParametrizacionTemplateParametrizacionPlanoView
     :sectors="sectors"
     page-title="Estructura organizacional"
-    page-description="Catálogos usados en ajustes de estructura. Edite los tipos de grupo o comité; los mismos valores se usan al crear o editar grupos en Configuración → Estructura → Grupos y comités."
+    page-description="Catálogos usados en ajustes de estructura. Edite los tipos de grupo o comité; los mismos valores se usan al crear o editar grupos en Configuración → Grupos y comités."
     breadcrumb-label="Estructura"
     :show-categories-tab="false"
     :sister-link="{ to: '/settings/organizational-structure/work-groups', label: 'Grupos y comités' }"

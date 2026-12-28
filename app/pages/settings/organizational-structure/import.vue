@@ -10,7 +10,6 @@ definePageMeta({
   permissions: ['estructura_org_ver', 'estructura_org_importar_ver'],
 })
 
-const router = useRouter()
 const { $api } = useNuxtApp()
 const { downloadReportFile } = useReportExport()
 const { hasAnyPermission } = usePermissions()
@@ -350,10 +349,6 @@ onMounted(() => {
         <h2 class="text-2xl font-bold tracking-tight">
           Importar estructura (Excel)
         </h2>
-        <Button variant="outline" @click="router.push('/settings/organizational-structure')">
-          <Icon name="i-lucide-arrow-left" class="mr-2 h-4 w-4" />
-          Volver
-        </Button>
       </div>
 
       <Card>
