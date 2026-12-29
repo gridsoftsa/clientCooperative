@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 import InstitutionalLibraryPublishDialog from '~/components/archival/InstitutionalLibraryPublishDialog.vue'
+import DocumentInlinePreviewDialog from '~/components/radicacion/DocumentInlinePreviewDialog.vue'
 import type { ArchivalMetadataFieldRow } from '~/composables/useArchivalMetadataApi'
 import type {
   ArchivalFile,
@@ -33,6 +34,13 @@ definePageMeta({
 const route = useRoute()
 const archivalApi = useArchivalFileApi()
 const { hasPermission } = usePermissions()
+const {
+  open: consolidatedPreviewOpen,
+  title: consolidatedPreviewTitle,
+  previewUrl: consolidatedPreviewUrl,
+  previewKind: consolidatedPreviewKind,
+  presentBlob: presentConsolidatedBlob,
+} = useInlineFilePreview()
 
 const fileId = computed(() => Number(route.params.id))
 const loading = ref(true)
@@ -43,6 +51,8 @@ const closureReadiness = ref<ArchivalFileClosureReadiness | null>(null)
 const alerts = ref<ArchivalFileAlert[]>([])
 const consolidationMeta = ref({ allow_reconsolidation: false, include_qr_code: false })
 const transferring = ref(false)
+const downloadingConsolidated = ref(false)
+const viewingConsolidated = ref(false)
 const dispositionReason = ref('')
 
 const referenceDialogOpen = ref(false)
@@ -121,6 +131,9 @@ const canTransferToDisposed = computed(() =>
   hasPermission('expedientes_transferir')
   && file.value?.eligible_next_phase === 'disposed'
   && file.value?.can_transfer_to_next_phase === true,
+)
+const canViewConsolidated = computed(() =>
+  canViewDocuments.value && !!file.value?.consolidated_path,
 )
 const canDownloadConsolidated = computed(() =>
   hasPermission('expedientes_documentos_descargar') && !!file.value?.consolidated_path,
@@ -273,6 +286,51 @@ async function handleReconsolidate() {
   }
   finally {
     consolidating.value = false
+  }
+}
+
+function consolidatedPdfFilename(): string {
+  if (!file.value) {
+    return 'expediente-consolidado.pdf'
+  }
+
+  return `${file.value.file_number || `expediente-${file.value.id}`}-consolidado.pdf`
+}
+
+async function handleViewConsolidated() {
+  if (!file.value) {
+    return
+  }
+
+  viewingConsolidated.value = true
+
+  try {
+    const blob = await archivalApi.fetchConsolidatedPdf(file.value.id, 'view')
+    presentConsolidatedBlob(blob, consolidatedPdfFilename(), 'application/pdf')
+  }
+  catch {
+    toast.error('No se pudo abrir el PDF consolidado.')
+  }
+  finally {
+    viewingConsolidated.value = false
+  }
+}
+
+async function handleDownloadConsolidated() {
+  if (!file.value) {
+    return
+  }
+
+  downloadingConsolidated.value = true
+
+  try {
+    await archivalApi.downloadConsolidated(file.value.id, consolidatedPdfFilename())
+  }
+  catch {
+    toast.error('No se pudo descargar el PDF consolidado.')
+  }
+  finally {
+    downloadingConsolidated.value = false
   }
 }
 
@@ -481,7 +539,7 @@ onMounted(() => loadAll())
           </div>
 
           <div
-            v-if="availableStatusActions.length || canTransfer || canReconsolidate || canConsolidate || canDownloadConsolidated || canAttachDocument"
+            v-if="availableStatusActions.length || canTransfer || canReconsolidate || canConsolidate || canViewConsolidated || canDownloadConsolidated || canAttachDocument"
             class="flex max-w-full flex-wrap gap-2 sm:justify-end"
           >
             <Button
@@ -525,16 +583,28 @@ onMounted(() => loadAll())
               <Icon name="i-lucide-file-stack" class="size-4" />
               {{ consolidating ? 'Consolidando…' : (file.consolidated_path ? 'Reconsolidar PDF' : 'Consolidar PDF') }}
             </Button>
-            <a
-              v-if="canDownloadConsolidated && file"
-              :href="archivalApi.consolidatedDownloadUrl(file.id)"
-              class="inline-flex"
+            <Button
+              v-if="canViewConsolidated && file"
+              variant="outline"
+              size="sm"
+              type="button"
+              :disabled="viewingConsolidated"
+              @click="handleViewConsolidated"
             >
-              <Button variant="outline" size="sm" type="button">
-                <Icon name="i-lucide-download" class="size-4" />
-                Descargar consolidado
-              </Button>
-            </a>
+              <Icon name="i-lucide-eye" class="size-4" />
+              {{ viewingConsolidated ? 'Abriendo…' : 'Ver consolidado' }}
+            </Button>
+            <Button
+              v-if="canDownloadConsolidated && file"
+              variant="outline"
+              size="sm"
+              type="button"
+              :disabled="downloadingConsolidated"
+              @click="handleDownloadConsolidated"
+            >
+              <Icon name="i-lucide-download" class="size-4" />
+              {{ downloadingConsolidated ? 'Descargando…' : 'Descargar consolidado' }}
+            </Button>
             <Button
               v-if="canAttachDocument"
               variant="secondary"
@@ -898,6 +968,13 @@ onMounted(() => loadAll())
         :file-id="file.id"
         :action="selectedStatusAction"
         @updated="loadAll"
+      />
+
+      <DocumentInlinePreviewDialog
+        v-model:open="consolidatedPreviewOpen"
+        :title="consolidatedPreviewTitle"
+        :preview-url="consolidatedPreviewUrl"
+        :preview-kind="consolidatedPreviewKind"
       />
 
       <AlertDialog :open="completeConfirmOpen" @update:open="completeConfirmOpen = $event">

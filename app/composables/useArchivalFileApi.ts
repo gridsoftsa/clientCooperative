@@ -108,8 +108,38 @@ export function useArchivalFileApi() {
     return res
   }
 
+  function consolidatedApiUrl(id: number, action: 'view' | 'download') {
+    const config = useRuntimeConfig()
+    const apiBase = String(config.public.apiBase || 'http://localhost:8585').replace(/\/$/, '')
+
+    return `${apiBase}/api/archival-files/${id}/consolidated/${action}`
+  }
+
   function consolidatedDownloadUrl(id: number) {
-    return `/api/archival-files/${id}/consolidated/download`
+    return consolidatedApiUrl(id, 'download')
+  }
+
+  async function fetchConsolidatedPdf(id: number, action: 'view' | 'download' = 'view'): Promise<Blob> {
+    const { fetchAuthenticatedBlob } = useArchivalDocumentBlob()
+
+    return await fetchAuthenticatedBlob(consolidatedApiUrl(id, action))
+  }
+
+  async function downloadConsolidated(id: number, filename: string): Promise<void> {
+    const blob = await fetchConsolidatedPdf(id, 'download')
+
+    if (import.meta.server) {
+      return
+    }
+
+    const objectUrl = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = objectUrl
+    anchor.download = filename
+    document.body.appendChild(anchor)
+    anchor.click()
+    document.body.removeChild(anchor)
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000)
   }
 
   async function uploadDocument(fileId: number, formData: FormData) {
@@ -560,6 +590,8 @@ export function useArchivalFileApi() {
     updateFileStatus,
     consolidateFile,
     consolidatedDownloadUrl,
+    fetchConsolidatedPdf,
+    downloadConsolidated,
     uploadDocument,
     suggestMetadata,
     extractMetadataOcr,
