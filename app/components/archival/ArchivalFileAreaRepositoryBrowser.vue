@@ -17,6 +17,7 @@ import {
   findArchivalTreeNodeByArchivalFileId,
   findArchivalTreePath,
   formatArchivalRetentionPreview,
+  archivalAreaManualFolderAcceptsUploads,
   archivalAreaNodeIsFeaturedInLibrary,
   archivalAreaNodeIsPublishedToLibrary,
   isArchivalAreaManualFolder,
@@ -214,6 +215,20 @@ const targetUploadFileId = computed(() => {
   }
 
   return selectedFileId.value
+})
+
+const currentManualFolderAcceptsUploads = computed(() =>
+  archivalAreaManualFolderAcceptsUploads(currentNode.value),
+)
+
+const currentManualFolderClosedMessage = computed(() => {
+  const statusLabel = currentNode.value?.status_label?.trim()
+
+  if (statusLabel) {
+    return `Este expediente está ${statusLabel.toLowerCase()} y no admite nuevas cargas documentales.`
+  }
+
+  return 'Este expediente no admite nuevas cargas documentales.'
 })
 
 const trdNavTree = computed(() => {
@@ -962,12 +977,19 @@ function formatBytes(size?: number): string {
               </div>
 
               <ArchivalFileAreaDocumentUploadForm
+                v-if="currentManualFolderAcceptsUploads"
                 :org-unit-id="orgUnitId"
                 :archival-file-id="targetUploadFileId"
                 :default-doc-type-id="currentDocTypeId"
                 :share-allowed="currentTypeAllowsSharing"
                 @uploaded="emit('uploaded')"
               />
+              <p
+                v-else
+                class="rounded-xl border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+              >
+                {{ currentManualFolderClosedMessage }}
+              </p>
             </div>
           </div>
           </div>
