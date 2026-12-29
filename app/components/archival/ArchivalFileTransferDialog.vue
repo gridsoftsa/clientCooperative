@@ -8,6 +8,7 @@ import { messageFromFetchError } from '~/utils/http-error-message'
 const props = defineProps<{
   open: boolean
   fileId: number
+  orgUnitId?: number | null
   eligibleNextPhase?: ArchivalPhaseTarget | null
   canTransferToNextPhase?: boolean
   transferBlockedReason?: string | null
@@ -21,9 +22,13 @@ const emit = defineEmits<{
 }>()
 
 const archivalApi = useArchivalFileApi()
+const lifecycleApi = useArchivalLifecycleApi()
+const router = useRouter()
+const { hasPermission } = usePermissions()
 
 const saving = ref(false)
 const loadingDocuments = ref(false)
+const missingTrdSetting = ref(false)
 const targetPhase = ref<ArchivalPhaseTarget>('central')
 const reason = ref('')
 const selectionDocuments = ref<ArchivalTransferDocumentSelectionRow[]>([])
@@ -41,6 +46,8 @@ const phaseOptions = computed(() => {
   }]
 })
 
+const isDisposition = computed(() => targetPhase.value === 'disposed')
+
 const pendingSelection = computed(() =>
   selectionDocuments.value.filter(document => document.requires_selection),
 )
@@ -49,18 +56,36 @@ const missingSelection = computed(() =>
   pendingSelection.value.some(document => !selectionDecisions.value[document.id]),
 )
 
+const canConfigureTrd = computed(() =>
+  hasPermission('trd_tablas_editar')
+  || hasPermission('trd_tablas_ver')
+  || hasPermission('trd_catalogo_ver'),
+)
+
+const trdFilingPath = computed(() => {
+  const query = new URLSearchParams()
+  if (props.orgUnitId != null) {
+    query.set('org_unit_id', String(props.orgUnitId))
+  }
+  query.set('returnTo', `/expedientes/${props.fileId}`)
+
+  return `/settings/archival/transfers/trd-filing?${query.toString()}`
+})
+
 const isSubmitDisabled = computed(() =>
   saving.value
   || loadingDocuments.value
   || !props.eligibleNextPhase
   || props.canTransferToNextPhase === false
-  || missingSelection.value,
+  || missingSelection.value
+  || (!isDisposition.value && missingTrdSetting.value),
 )
 
 watch(() => props.open, async (isOpen) => {
   if (!isOpen) {
     selectionDocuments.value = []
     selectionDecisions.value = {}
+    missingTrdSetting.value = false
     return
   }
 
@@ -69,8 +94,28 @@ watch(() => props.open, async (isOpen) => {
     ?? inferPhaseFromAlert(props.alertType)
     ?? 'central'
   reason.value = defaultReason(props.alertType)
-  await loadSelectionDocuments()
+  await Promise.all([loadSelectionDocuments(), loadTrdSetting()])
 })
+
+async function loadTrdSetting() {
+  missingTrdSetting.value = false
+  if (targetPhase.value === 'disposed' || props.orgUnitId == null) {
+    return
+  }
+
+  try {
+    const rows = await lifecycleApi.fetchTransferActTrdSettings(props.orgUnitId)
+    missingTrdSetting.value = rows.length === 0
+  }
+  catch {
+    missingTrdSetting.value = false
+  }
+}
+
+async function goConfigureTrd() {
+  emit('update:open', false)
+  await router.push(trdFilingPath.value)
+}
 
 function flattenTreeDocuments(node: ArchivalFileTreeNode | null): ArchivalFileTreeNode[] {
   if (!node) {
@@ -162,9 +207,23 @@ async function handleSubmit() {
     toast.success(res.message)
     emit('update:open', false)
     emit('transferred')
+    const actId = res.transfer_act?.id
+    const canOpenAct = hasPermission('trd_ciclo_vida_ver')
+      || hasPermission('trd_tablas_ver')
+      || hasPermission('trd_catalogo_ver')
+    if (actId && canOpenAct) {
+      await router.push(`/settings/archival/transfers/${actId}`)
+    }
   }
   catch (error: unknown) {
-    toast.error(messageFromFetchError(error, 'No se pudo transferir el expediente.'))
+    const message = messageFromFetchError(
+      error,
+      isDisposition.value ? 'No se pudo registrar la disposición final.' : 'No se pudo generar el acta de transferencia.',
+    )
+    if (!isDisposition.value && message.toLowerCase().includes('radicará el pdf del acta')) {
+      missingTrdSetting.value = true
+    }
+    toast.error(message)
   }
   finally {
     saving.value = false
@@ -176,13 +235,40 @@ async function handleSubmit() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent class="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>Transferir expediente</DialogTitle>
+        <DialogTitle>{{ isDisposition ? 'Disposición final' : 'Solicitar transferencia' }}</DialogTitle>
         <DialogDescription>
-          Mueva el expediente completado a la siguiente fase archivística permitida según la TRD.
+          <template v-if="isDisposition">
+            Registre la disposición final del expediente según la TRD.
+          </template>
+          <template v-else>
+            Se generará el acta de transferencia. El expediente permanece en la fase actual hasta aprobar y ejecutar el acta.
+          </template>
         </DialogDescription>
       </DialogHeader>
 
       <div class="space-y-4">
+        <div
+          v-if="!isDisposition && missingTrdSetting"
+          class="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-950 dark:text-amber-100"
+        >
+          <p>
+            Esta área no tiene ubicación TRD del acta. Configure serie, subserie y tipo documental antes de generar el acta. El expediente permanece en la fase actual.
+          </p>
+          <Button
+            v-if="canConfigureTrd"
+            type="button"
+            variant="outline"
+            size="sm"
+            class="h-8"
+            @click="goConfigureTrd"
+          >
+            Configurar ubicación y volver
+          </Button>
+          <p v-else class="text-xs">
+            Solicite a quien administra la TRD que configure la ubicación del acta para esta área.
+          </p>
+        </div>
+
         <div
           v-if="transferBlockedReason"
           class="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100"
@@ -243,7 +329,9 @@ async function handleSubmit() {
           Cancelar
         </Button>
         <Button type="button" :disabled="isSubmitDisabled" @click="handleSubmit">
-          {{ saving ? 'Transfiriendo…' : 'Transferir' }}
+          {{ saving
+            ? (isDisposition ? 'Registrando…' : 'Generando acta…')
+            : (isDisposition ? 'Disponer' : 'Generar acta') }}
         </Button>
       </DialogFooter>
     </DialogContent>

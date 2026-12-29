@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
+import { getCurrentInstance } from 'vue'
 import { Check } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 import { coerceBoolean } from '@/utils/coerce-boolean'
@@ -31,13 +32,27 @@ const emit = defineEmits<{
 const autoId = useId()
 const inputId = computed(() => props.id ?? `ui-checkbox-${autoId}`)
 const inputRef = ref<HTMLInputElement | null>(null)
+const instance = getCurrentInstance()
+
+function wasPassed(...names: string[]): boolean {
+  const raw = instance?.vnode.props
+  if (!raw) {
+    return false
+  }
+
+  return names.some(name => Object.prototype.hasOwnProperty.call(raw, name))
+}
 
 const resolvedValue = computed((): boolean | 'indeterminate' | null | undefined => {
-  if (props.modelValue !== undefined && props.modelValue !== null) {
+  if (wasPassed('modelValue', 'model-value')) {
     return props.modelValue
   }
 
-  return props.checked
+  if (wasPassed('checked')) {
+    return props.checked
+  }
+
+  return false
 })
 
 const isChecked = computed((): boolean => coerceBoolean(resolvedValue.value))

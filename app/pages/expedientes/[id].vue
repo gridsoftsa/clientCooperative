@@ -486,7 +486,7 @@ onMounted(() => loadAll())
               v-if="canTransfer"
               variant="outline"
               size="sm"
-              title="Mover el expediente a la siguiente fase archivística"
+              title="Generar el acta de transferencia a la siguiente fase"
               @click="openTransferDialog()"
             >
               <Icon name="i-lucide-arrow-right-left" class="size-4" />
@@ -871,6 +871,7 @@ onMounted(() => loadAll())
       <ArchivalFileTransferDialog
         v-model:open="transferDialogOpen"
         :file-id="file.id"
+        :org-unit-id="file.org_unit_id"
         :eligible-next-phase="file.eligible_next_phase"
         :can-transfer-to-next-phase="file.can_transfer_to_next_phase"
         :transfer-blocked-reason="file.transfer_blocked_reason"

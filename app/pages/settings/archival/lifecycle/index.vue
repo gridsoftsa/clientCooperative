@@ -17,9 +17,9 @@ const api = useArchivalLifecycleApi()
 
 const loading = ref(false)
 const rows = ref<ArchivalLifecycleDocumentRow[]>([])
-const orgUnitIds = ref<number[]>([])
-const phaseFilters = ref<string[]>([])
-const sourceFilters = ref<string[]>([])
+const orgUnitId = ref<number | null>(null)
+const phaseFilter = ref<string | null>(null)
+const sourceFilter = ref<string | null>(null)
 const filterQuery = ref('')
 const eligibleOnly = ref(false)
 const units = ref<Array<{ id: number, name: string, code: string }>>([])
@@ -78,14 +78,14 @@ async function load() {
     if (eligibleOnly.value) {
       query.set('eligible_transfer', '1')
     }
-    for (const id of orgUnitIds.value) {
-      query.append('org_unit_ids[]', String(id))
+    if (orgUnitId.value != null) {
+      query.set('org_unit_id', String(orgUnitId.value))
     }
-    for (const phase of phaseFilters.value) {
-      query.append('phases[]', phase)
+    if (phaseFilter.value) {
+      query.set('phase', phaseFilter.value)
     }
-    for (const source of sourceFilters.value) {
-      query.append('sources[]', source)
+    if (sourceFilter.value) {
+      query.set('source', sourceFilter.value)
     }
     const result = await api.fetchLifecycleFiles(query)
     rows.value = result.rows
@@ -147,7 +147,7 @@ watch(filterQuery, () => {
   }, 400)
 })
 
-watch([orgUnitIds, phaseFilters, sourceFilters, eligibleOnly], () => {
+watch([orgUnitId, phaseFilter, sourceFilter, eligibleOnly], () => {
   if (!filtersReady.value) {
     return
   }
@@ -188,7 +188,7 @@ onMounted(async () => {
 
       <Card>
         <CardContent class="space-y-4 pt-6">
-          <div class="grid grid-cols-1 items-end gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div class="grid grid-cols-1 items-start gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-5">
             <div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2 xl:col-span-1">
               <Label for="lifecycle-search" class="text-xs text-muted-foreground">Buscar</Label>
               <Input
@@ -201,34 +201,30 @@ onMounted(async () => {
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
               <Label for="lifecycle-org-unit" class="text-xs text-muted-foreground">Área productora</Label>
-              <ArchivalMultiMultiselect
+              <ArchivalSingleMultiselect
                 id="lifecycle-org-unit"
-                v-model="orgUnitIds"
-                single-line
+                v-model="orgUnitId"
+                coerce-number
                 :options="orgUnitOptions"
-                placeholder="Todas"
+                placeholder="Todas las áreas"
               />
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
               <Label for="lifecycle-source" class="text-xs text-muted-foreground">Origen</Label>
-              <ArchivalMultiMultiselect
+              <ArchivalSingleMultiselect
                 id="lifecycle-source"
-                v-model="sourceFilters"
-                single-line
-                :coerce-number="false"
+                v-model="sourceFilter"
                 :options="sourceFilterOptions"
                 placeholder="Todos los orígenes"
               />
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">
               <Label for="lifecycle-phase" class="text-xs text-muted-foreground">Fase</Label>
-              <ArchivalMultiMultiselect
+              <ArchivalSingleMultiselect
                 id="lifecycle-phase"
-                v-model="phaseFilters"
-                single-line
-                :coerce-number="false"
+                v-model="phaseFilter"
                 :options="phaseOptions"
-                placeholder="Todas"
+                placeholder="Todas las fases"
               />
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">

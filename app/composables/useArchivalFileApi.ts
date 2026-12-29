@@ -460,7 +460,11 @@ export function useArchivalFileApi() {
     reason?: string | null
     document_selection_decisions?: Array<{ archival_file_document_id: number, decision: 'conservation' | 'elimination' }>
   }) {
-    const res = await api<{ data: ArchivalFile, message: string }>(`/archival-files/${id}/transfer`, {
+    const res = await api<{
+      data: ArchivalFile
+      message: string
+      transfer_act?: { id: number, act_code: string, status: string }
+    }>(`/archival-files/${id}/transfer`, {
       method: 'POST',
       body: payload,
     })

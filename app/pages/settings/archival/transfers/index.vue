@@ -199,10 +199,15 @@ onMounted(load)
                       Ver
                     </Button>
                     <template v-if="act.status === 'draft' && canManageDrafts">
-                      <Button size="sm" variant="outline" @click="goToEdit(act.id)">
+                      <Button size="sm" variant="warning" @click="goToEdit(act.id)">
                         Editar
                       </Button>
-                      <Button size="sm" variant="outline" @click="pendingCancelId = act.id">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        class="!border-destructive/60 text-destructive hover:!bg-destructive/10 hover:text-destructive"
+                        @click="pendingCancelId = act.id"
+                      >
                         Anular
                       </Button>
                       <Button size="sm" variant="destructive" @click="pendingDeleteId = act.id">

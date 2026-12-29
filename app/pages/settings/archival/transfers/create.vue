@@ -33,6 +33,16 @@ const selectedFileIds = ref<number[]>([])
 const trdLabel = ref<string | null>(null)
 const missingTrd = ref(false)
 
+const trdFilingPath = computed(() => {
+  const query = new URLSearchParams()
+  if (orgUnitId.value != null) {
+    query.set('org_unit_id', String(orgUnitId.value))
+  }
+  query.set('returnTo', route.fullPath)
+
+  return `/settings/archival/transfers/trd-filing?${query.toString()}`
+})
+
 const form = ref({
   act_code: `ATP-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`,
   transfer_kind: 'primary',
@@ -420,7 +430,7 @@ onMounted(async () => {
             <AlertTitle>Falta la ubicación TRD del acta</AlertTitle>
             <AlertDescription>
               Configure serie, subserie y tipo documental del PDF.
-              <NuxtLink class="ml-1 underline" to="/settings/archival/transfers/trd-filing">
+              <NuxtLink class="ml-1 underline" :to="trdFilingPath">
                 Ir a ubicación TRD del acta
               </NuxtLink>
             </AlertDescription>

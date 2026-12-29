@@ -260,6 +260,13 @@ export function useArchivalLifecycleApi() {
     )
   }
 
+  async function deleteTransferActTrdSetting(orgUnitId: number) {
+    return await $api<{ message?: string }>(
+      `/archival/transfer-acts/trd-settings/${orgUnitId}`,
+      { method: 'DELETE' },
+    )
+  }
+
   async function createTransferAct(body: Record<string, unknown>) {
     return await $api<{ data: ArchivalTransferActRow, message?: string }>(
       '/archival/transfer-acts',
@@ -365,6 +372,7 @@ export function useArchivalLifecycleApi() {
     fetchTransferAllowedOrgUnits,
     fetchTransferActTrdSettings,
     saveTransferActTrdSetting,
+    deleteTransferActTrdSetting,
     createTransferAct,
     updateTransferAct,
     cancelTransferAct,

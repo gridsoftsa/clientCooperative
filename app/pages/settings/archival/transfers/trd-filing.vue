@@ -17,11 +17,15 @@ interface CatalogSelectOption {
 }
 
 const router = useRouter()
+const route = useRoute()
 const api = useArchivalLifecycleApi()
 const catalogApi = useArchivalCatalogApi()
 
 const saving = ref(false)
+const deleting = ref(false)
 const loadingPage = ref(true)
+const deleteTarget = ref<{ org_unit_id: number, name: string } | null>(null)
+const deleteTargetName = ref('')
 const savedSettings = ref<Awaited<ReturnType<typeof api.fetchTransferActTrdSettings>>>([])
 const loadingSeries = ref(false)
 const loadingSubseries = ref(false)
@@ -79,7 +83,23 @@ const classificationComplete = computed(() =>
   && typeId.value != null,
 )
 
-const canEdit = computed(() => !saving.value && !loadingPage.value)
+const canEdit = computed(() => !saving.value && !deleting.value && !loadingPage.value)
+
+const returnTo = computed(() => {
+  const value = route.query.returnTo
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : null
+})
+
+const backTo = computed(() => returnTo.value ?? '/settings/archival/transfers')
+const backLabel = computed(() => returnTo.value ? 'Volver al expediente' : 'Actas')
+
+function queryOrgUnitId(): number | null {
+  const raw = route.query.org_unit_id
+  const value = Array.isArray(raw) ? raw[0] : raw
+  const parsed = Number(value)
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+}
 
 function classificationLabel(row: {
   org_unit?: { code: string, name: string } | null
@@ -173,6 +193,10 @@ async function save() {
     })
     toast.success(res.message ?? 'Configuración guardada')
     await loadSavedSettings()
+    if (returnTo.value) {
+      await router.push(returnTo.value)
+      return
+    }
     formResetKey.value += 1
     orgUnitId.value = null
   }
@@ -233,10 +257,46 @@ watch(subseriesId, async (next, prev) => {
   }
 })
 
+function askDelete(row: { org_unit_id: number, org_unit?: { name: string } | null }) {
+  deleteTargetName.value = row.org_unit?.name ?? 'esta área'
+  deleteTarget.value = {
+    org_unit_id: row.org_unit_id,
+    name: deleteTargetName.value,
+  }
+}
+
+async function confirmDelete() {
+  if (deleteTarget.value == null) {
+    return
+  }
+
+  deleting.value = true
+  try {
+    const res = await api.deleteTransferActTrdSetting(deleteTarget.value.org_unit_id)
+    toast.success(res.message ?? 'Ubicación eliminada')
+    if (orgUnitId.value === deleteTarget.value.org_unit_id) {
+      orgUnitId.value = null
+      formResetKey.value += 1
+    }
+    deleteTarget.value = null
+    await loadSavedSettings()
+  }
+  catch (error: unknown) {
+    toast.error(messageFromFetchError(error, 'No se pudo eliminar la ubicación'))
+  }
+  finally {
+    deleting.value = false
+  }
+}
+
 onMounted(async () => {
   loadingPage.value = true
   try {
     await Promise.all([loadUnits(), loadSavedSettings()])
+    const requestedUnitId = queryOrgUnitId()
+    if (requestedUnitId != null && units.value.some(unit => unit.id === requestedUnitId)) {
+      orgUnitId.value = requestedUnitId
+    }
   }
   catch (error: unknown) {
     toast.error(messageFromFetchError(error, 'No se pudo cargar la configuración'))
@@ -251,8 +311,8 @@ onMounted(async () => {
   <SettingsLayout wide hide-intro>
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div class="space-y-2">
-        <PageBackButton to="/settings/archival/transfers">
-          Actas
+        <PageBackButton :to="backTo">
+          {{ backLabel }}
         </PageBackButton>
         <h2 class="text-2xl font-bold tracking-tight">
           Ubicación TRD del acta
@@ -305,14 +365,25 @@ onMounted(async () => {
                     </td>
                     <td class="px-3 py-2 text-right align-top">
                       <PermissionGate permission="trd_tablas_editar">
-                        <Button
-                          variant="warning"
-                          size="sm"
-                          class="h-8 gap-1.5 px-2 text-xs"
-                          @click="orgUnitId = row.org_unit_id"
-                        >
-                          Editar
-                        </Button>
+                        <div class="flex flex-wrap justify-end gap-1">
+                          <Button
+                            variant="warning"
+                            size="sm"
+                            class="h-8 gap-1.5 px-2 text-xs"
+                            @click="orgUnitId = row.org_unit_id"
+                          >
+                            Editar
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            class="h-8 gap-1.5 px-2 text-xs"
+                            :disabled="deleting"
+                            @click="askDelete(row)"
+                          >
+                            Eliminar
+                          </Button>
+                        </div>
                       </PermissionGate>
                     </td>
                   </tr>
@@ -464,6 +535,25 @@ onMounted(async () => {
       </Card>
       </div>
     </div>
+
+    <AlertDialog :open="deleteTarget != null" @update:open="(open) => { if (!open) deleteTarget = null }">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Eliminar ubicación TRD</AlertDialogTitle>
+          <AlertDialogDescription>
+            Se quitará la ubicación del acta para {{ deleteTargetName }}. Las actas ya creadas conservan su clasificación. Las nuevas transferencias de esa área pedirán configurar de nuevo serie, subserie y tipo documental.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel :disabled="deleting">
+            Cancelar
+          </AlertDialogCancel>
+          <AlertDialogAction :disabled="deleting" @click.prevent="confirmDelete">
+            {{ deleting ? 'Eliminando…' : 'Eliminar' }}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </SettingsLayout>
 </template>
 

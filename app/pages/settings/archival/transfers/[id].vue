@@ -462,10 +462,14 @@ onMounted(load)
               Ver PDF
             </Button>
             <PermissionGate v-if="act.status === 'draft'" permission="trd_transferencias_ejecutar">
-              <Button variant="outline" @click="router.push(`/settings/archival/transfers/create?id=${act.id}`)">
+              <Button variant="warning" @click="router.push(`/settings/archival/transfers/create?id=${act.id}`)">
                 Editar
               </Button>
-              <Button variant="outline" @click="pendingCancel = true">
+              <Button
+                variant="outline"
+                class="!border-destructive/60 text-destructive hover:!bg-destructive/10 hover:text-destructive"
+                @click="pendingCancel = true"
+              >
                 Anular
               </Button>
               <Button variant="destructive" @click="pendingDelete = true">
