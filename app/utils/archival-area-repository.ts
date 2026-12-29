@@ -524,6 +524,24 @@ export function isArchivalAreaManualFolder(node: ArchivalFileTreeNode | null | u
   return node?.type === 'folder' && node.source === 'manual' && node.archival_file_id != null
 }
 
+const ARCHIVAL_AREA_EDITABLE_STATUSES = new Set(['draft', 'active', 'in_review', 'returned'])
+
+export function archivalAreaManualFolderAcceptsUploads(node: ArchivalFileTreeNode | null | undefined): boolean {
+  if (!isArchivalAreaManualFolder(node) || node == null) {
+    return false
+  }
+
+  if (node.is_frozen) {
+    return false
+  }
+
+  if (node.status != null && !ARCHIVAL_AREA_EDITABLE_STATUSES.has(node.status)) {
+    return false
+  }
+
+  return true
+}
+
 export function archivalAreaNodeIsPublishedToLibrary(node: ArchivalFileTreeNode): boolean {
   if (node.is_institutional_published) {
     return true

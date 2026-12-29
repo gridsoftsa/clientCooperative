@@ -6,6 +6,7 @@ import {
 } from '~/utils/document-attachment-folio'
 import { ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS } from '~/utils/document-upload-constraints'
 import { appendRememberedTrdShares } from '~/utils/trd-document-shares'
+import { messageFromFetchError } from '~/utils/http-error-message'
 
 const props = withDefaults(defineProps<{
   orgUnitId: number
@@ -87,8 +88,8 @@ async function handleUpload() {
     submitAttempted.value = false
     emit('uploaded')
   }
-  catch {
-    toast.error('No se pudo cargar el documento en el área.')
+  catch (error) {
+    toast.error(messageFromFetchError(error, 'No se pudo cargar el documento en el área.'))
   }
   finally {
     uploading.value = false
