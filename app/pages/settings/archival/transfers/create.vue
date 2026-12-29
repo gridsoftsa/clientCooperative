@@ -2,6 +2,7 @@
 import { toast } from 'vue-sonner'
 import { ARCHIVAL_TRANSFER_KIND_OPTIONS } from '~/constants/archival-lifecycle'
 import { archivalMultiselectWarningClass } from '~/utils/archival-form-validation'
+import { formatIsoDateForDisplay } from '~/utils/dateInputValue'
 import { messageFromFetchError } from '~/utils/http-error-message'
 
 definePageMeta({
@@ -271,10 +272,10 @@ function onSelectPage(checked: boolean) {
 
 function retentionDate(file: (typeof eligibleFiles.value)[number]): string {
   if (form.value.transfer_kind === 'secondary') {
-    return file.archival_central_ends_at ?? '—'
+    return formatIsoDateForDisplay(file.archival_central_ends_at)
   }
 
-  return file.archival_management_ends_at ?? '—'
+  return formatIsoDateForDisplay(file.archival_management_ends_at)
 }
 
 watch(() => eligibleFiles.value.length, () => {

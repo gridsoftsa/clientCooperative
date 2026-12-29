@@ -11,6 +11,7 @@ import {
 import { ARCHIVAL_DOCUMENT_UPLOAD_CONSTRAINTS } from '~/utils/document-upload-constraints'
 import { appendRememberedIndexedTrdShares } from '~/utils/trd-document-shares'
 import { formatArchivalRetentionPreview } from '~/utils/archival-area-repository'
+import { formatIsoDateForDisplay } from '~/utils/dateInputValue'
 import { messageFromFetchError } from '~/utils/http-error-message'
 import { preventArchivalMultiselectDialogDismiss } from '~/composables/useArchivalMultiselect'
 
@@ -257,7 +258,7 @@ async function submit() {
             {{ retentionText }}
           </p>
           <p v-if="retention?.management_ends_at" class="mt-1 text-xs">
-            En archivo de gestión hasta {{ retention.management_ends_at }} (desde hoy).
+            En archivo de gestión hasta {{ formatIsoDateForDisplay(retention.management_ends_at) }} (desde hoy).
           </p>
         </div>
         <p

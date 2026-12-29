@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
+import { formatIsoDateForDisplay } from '~/utils/dateInputValue'
 import { formatFinalDispositionLabels } from '~/constants/archival-trd'
 import { ARCHIVAL_PHASE_LABELS } from '~/constants/archival-lifecycle'
 import { DEFAULT_LIST_PAGE_SIZE } from '~/constants/list-pagination'
@@ -276,10 +277,10 @@ onMounted(async () => {
                     {{ phaseLabel(row.archival_phase) }}
                   </TableCell>
                   <TableCell class="text-xs tabular-nums whitespace-nowrap">
-                    {{ row.archival_management_ends_at || '—' }}
+                    {{ formatIsoDateForDisplay(row.archival_management_ends_at) }}
                   </TableCell>
                   <TableCell class="text-xs tabular-nums whitespace-nowrap">
-                    {{ row.archival_central_ends_at || '—' }}
+                    {{ formatIsoDateForDisplay(row.archival_central_ends_at) }}
                   </TableCell>
                   <TableCell class="tabular-nums">
                     {{ row.documents_count ?? 0 }}

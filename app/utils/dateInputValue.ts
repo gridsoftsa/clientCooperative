@@ -13,6 +13,34 @@ export function formatIsoDateForDisplay(iso: string | null | undefined): string 
   return `${day}/${month}/${year}`
 }
 
+/**
+ * Muestra fecha y hora de un valor ISO sin desplazar el día por zona horaria.
+ * `2027-12-27T00:00:00.000000Z` queda como `27/12/2027, 12:00 a. m.`.
+ */
+export function formatIsoDateTimeForDisplay(iso: string | null | undefined): string {
+  if (iso == null || iso === '') {
+    return '—'
+  }
+
+  const value = String(iso)
+  const dateLabel = formatIsoDateForDisplay(value)
+  const timeMatch = value.match(/T(\d{2}):(\d{2})/)
+  if (!timeMatch) {
+    return dateLabel
+  }
+
+  const hours = Number(timeMatch[1])
+  const minutes = timeMatch[2]
+  if (!Number.isFinite(hours) || minutes == null) {
+    return dateLabel
+  }
+
+  const suffix = hours >= 12 ? 'p. m.' : 'a. m.'
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12
+
+  return `${dateLabel}, ${hour12}:${minutes} ${suffix}`
+}
+
 /** Día siguiente a una fecha `YYYY-MM-DD` (calendario local). */
 export function dayAfterIsoDateString(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number)

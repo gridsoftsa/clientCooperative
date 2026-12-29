@@ -19,6 +19,7 @@ import {
   isArchivalFileOperational,
   type ArchivalFileStatusActionOption,
 } from '~/utils/archival-file-status'
+import { formatIsoDateForDisplay, formatIsoDateTimeForDisplay } from '~/utils/dateInputValue'
 import { messageFromFetchError } from '~/utils/http-error-message'
 import type { LibraryPublicationDraft } from '~/types/institutional-library'
 import { coerceBoolean } from '~/utils/coerce-boolean'
@@ -152,11 +153,15 @@ const eligibleNextPhaseLabel = computed(() => {
 })
 
 function formatArchivalDate(value?: string | null): string {
+  return formatIsoDateTimeForDisplay(value)
+}
+
+function formatTransferBlockedReason(value?: string | null): string {
   if (!value) {
-    return '—'
+    return ''
   }
 
-  return value.slice(0, 10)
+  return value.replace(/\d{4}-\d{2}-\d{2}/g, match => formatIsoDateForDisplay(match))
 }
 const consolidating = ref(false)
 
@@ -716,7 +721,7 @@ onMounted(() => loadAll())
                     v-if="file.transfer_blocked_reason"
                     class="text-xs text-amber-700 dark:text-amber-300"
                   >
-                    {{ file.transfer_blocked_reason }}
+                    {{ formatTransferBlockedReason(file.transfer_blocked_reason) }}
                   </p>
                 </div>
                 <p class="text-xs text-muted-foreground leading-relaxed">

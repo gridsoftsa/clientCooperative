@@ -23,6 +23,7 @@ import {
   partitionArchivalAreaChildren,
 } from '~/utils/archival-area-repository'
 import { toast } from 'vue-sonner'
+import { formatIsoDateForDisplay } from '~/utils/dateInputValue'
 import DocumentInlinePreviewDialog from '~/components/radicacion/DocumentInlinePreviewDialog.vue'
 
 const props = withDefaults(defineProps<{
@@ -840,7 +841,7 @@ function formatBytes(size?: number): string {
                           v-if="document.retention?.management_ends_at"
                           class="mt-1 text-xs text-muted-foreground"
                         >
-                          Archivo de gestión hasta {{ document.retention.management_ends_at }}
+                          Archivo de gestión hasta {{ formatIsoDateForDisplay(document.retention.management_ends_at) }}
                         </p>
                       </div>
                     </div>

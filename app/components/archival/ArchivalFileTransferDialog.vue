@@ -3,6 +3,7 @@ import { toast } from 'vue-sonner'
 import type { ArchivalDocumentSelectionDecision, ArchivalFileAlertType, ArchivalFileTreeNode, ArchivalPhaseTarget } from '~/types/archival-file'
 import { ARCHIVAL_PHASE_TARGET_LABELS } from '~/types/archival-file'
 import type { ArchivalTransferDocumentSelectionRow } from '~/composables/useArchivalLifecycleApi'
+import { formatIsoDateForDisplay } from '~/utils/dateInputValue'
 import { messageFromFetchError } from '~/utils/http-error-message'
 
 const props = defineProps<{
@@ -55,6 +56,15 @@ const pendingSelection = computed(() =>
 const missingSelection = computed(() =>
   pendingSelection.value.some(document => !selectionDecisions.value[document.id]),
 )
+
+const formattedTransferBlockedReason = computed(() => {
+  const value = props.transferBlockedReason
+  if (!value) {
+    return ''
+  }
+
+  return value.replace(/\d{4}-\d{2}-\d{2}/g, match => formatIsoDateForDisplay(match))
+})
 
 const canConfigureTrd = computed(() =>
   hasPermission('trd_tablas_editar')
@@ -270,10 +280,10 @@ async function handleSubmit() {
         </div>
 
         <div
-          v-if="transferBlockedReason"
+          v-if="formattedTransferBlockedReason"
           class="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100"
         >
-          {{ transferBlockedReason }}
+          {{ formattedTransferBlockedReason }}
         </div>
 
         <div
