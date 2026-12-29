@@ -5,7 +5,7 @@ import type { ArchivalFile, ArchivalFileTreeNode } from '~/types/archival-file'
 import { mapArchivalFileMetadataFields } from '~/utils/archival-metadata-fields'
 import { isArchivalFileOperational } from '~/utils/archival-file-status'
 import { flattenFileDocumentNodes } from '~/utils/archival-file-upload'
-import { archivalMetadataDisplayEntries } from '~/utils/archival-metadata-display'
+import { archivalMetadataDisplayEntries, formatArchivalMetadataValue } from '~/utils/archival-metadata-display'
 import {
   archivalMetadataFieldDomId,
   findFirstMissingRequiredMetadataField,
@@ -38,12 +38,27 @@ const metadataFields = computed<ArchivalMetadataFieldRow[]>(() =>
   mapArchivalFileMetadataFields(props.file.metadata_schema?.active_fields),
 )
 const documents = computed(() => flattenFileDocumentNodes(props.tree ?? null))
-const fileTypeSettingsPath = computed(() =>
-  props.file.file_type?.id ? `/expedientes/tipos/${props.file.file_type.id}` : '/expedientes/tipos',
+
+function documentHasLoadedMetadata(document: ArchivalFileTreeNode): boolean {
+  return (document.metadata_fields?.length ?? 0) > 0
+    || archivalMetadataDisplayEntries(document.metadata_values, document.metadata_fields).length > 0
+}
+
+const documentsWithMetadata = computed(() =>
+  documents.value.filter(document => documentHasLoadedMetadata(document)),
 )
 
 function documentMetadataEntries(document: ArchivalFileTreeNode) {
-  return archivalMetadataDisplayEntries(document.metadata_values, document.metadata_fields)
+  const fields = document.metadata_fields ?? []
+  if (fields.length > 0) {
+    return fields.map(field => ({
+      key: field.code,
+      label: field.name,
+      value: formatArchivalMetadataValue(field.data_type, document.metadata_values?.[field.code]),
+    }))
+  }
+
+  return archivalMetadataDisplayEntries(document.metadata_values, fields)
 }
 
 const filingMetadataEntries = computed(() =>
@@ -91,43 +106,31 @@ watch(() => props.file, () => syncFromFile(), { immediate: true, deep: true })
 
 <template>
   <div class="space-y-6">
-    <div class="space-y-4">
+    <div v-if="metadataFields.length" class="space-y-4">
       <p class="text-sm font-medium">
         Metadatos del expediente
       </p>
-      <p v-if="metadataFields.length === 0" class="text-sm text-muted-foreground">
-        El tipo de expediente
-        <span class="font-medium text-foreground">{{ file.file_type?.name ?? 'actual' }}</span>
-        no tiene esquema de metadatos del expediente.
-        Asígnalo en
-        <NuxtLink :to="fileTypeSettingsPath" class="text-primary underline-offset-4 hover:underline">
-          configuración del tipo
-        </NuxtLink>
-        (esquema de nivel expediente, no del tipo documental).
-      </p>
+      <ArchivalFileDocumentMetadataFields
+        v-model="metadataValues"
+        :fields="metadataFields"
+        :disabled="!canEdit || saving"
+        :highlighted-field-code="highlightedMetadataFieldCode"
+      />
 
-      <template v-else>
-        <ArchivalFileDocumentMetadataFields
-          v-model="metadataValues"
-          :fields="metadataFields"
-          :disabled="!canEdit || saving"
-          :highlighted-field-code="highlightedMetadataFieldCode"
-        />
-
-        <Button
-          v-if="canEdit"
-          type="button"
-          :disabled="saving"
-          @click="handleSave"
-        >
-          {{ saving ? 'Guardando…' : 'Guardar metadatos' }}
-        </Button>
-      </template>
+      <Button
+        v-if="canEdit"
+        type="button"
+        :disabled="saving"
+        @click="handleSave"
+      >
+        {{ saving ? 'Guardando…' : 'Guardar metadatos' }}
+      </Button>
     </div>
 
     <div
       v-if="tree?.source_filing"
-      class="space-y-3 border-t pt-4"
+      class="space-y-3"
+      :class="metadataFields.length ? 'border-t pt-4' : ''"
     >
       <p class="text-sm font-medium">
         Metadatos del radicado
@@ -157,16 +160,19 @@ watch(() => props.file, () => syncFromFile(), { immediate: true, deep: true })
       </p>
     </div>
 
-    <div class="space-y-3 border-t pt-4">
+    <div
+      class="space-y-3"
+      :class="metadataFields.length || tree?.source_filing ? 'border-t pt-4' : ''"
+    >
       <p class="text-sm font-medium">
         Metadatos de documentos
       </p>
       <p class="text-muted-foreground text-xs">
-        Los campos capturados al adjuntar (por ejemplo en workflow) quedan en cada documento, no en esta ficha del expediente.
+        Se muestran los campos del tipo documental de la TRD cuando ese tipo tiene metadatos cargados.
       </p>
-      <div v-if="documents.length" class="space-y-2">
+      <div v-if="documentsWithMetadata.length" class="space-y-2">
         <div
-          v-for="document in documents"
+          v-for="document in documentsWithMetadata"
           :key="document.id"
           class="space-y-2 rounded-md border bg-muted/15 p-3"
         >
@@ -188,7 +194,7 @@ watch(() => props.file, () => syncFromFile(), { immediate: true, deep: true })
               </p>
             </div>
           </div>
-          <dl v-if="documentMetadataEntries(document).length" class="grid gap-1 text-xs">
+          <dl class="grid gap-1 text-xs">
             <div
               v-for="entry in documentMetadataEntries(document)"
               :key="entry.key"
@@ -202,13 +208,10 @@ watch(() => props.file, () => syncFromFile(), { immediate: true, deep: true })
               </dd>
             </div>
           </dl>
-          <p v-else class="text-xs text-muted-foreground">
-            Este documento no tiene metadatos guardados. El tipo documental debe tener un esquema activo y hay que completar los campos al adjuntar.
-          </p>
         </div>
       </div>
       <p v-else class="text-xs text-muted-foreground">
-        Aún no hay documentos en el expediente.
+        Ningún documento de este expediente tiene metadatos cargados en su tipo documental.
       </p>
     </div>
   </div>
