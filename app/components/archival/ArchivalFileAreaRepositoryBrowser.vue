@@ -6,10 +6,11 @@ import {
   archivalAreaNodeHasOverdueTransfer,
   archivalAreaNodeIcon,
   archivalAreaNodeTypeLabel,
+  archivalAreaRelativePathLabel,
   canOpenArchivalAreaDocument,
   canViewArchivalAreaDocument,
+  collectArchivalAreaDescendantSearchHits,
   countArchivalAreaDescendants,
-  filterArchivalAreaChildren,
   filterArchivalAreaChildrenByUploadedDate,
   filterArchivalAreaTrdNavTree,
   findArchivalTreeNode,
@@ -110,16 +111,34 @@ const currentTypeAllowsSharing = computed(() =>
   || currentNode.value?.allow_sharing === true,
 )
 
+const isSearchingFolderTree = computed(() => searchQuery.value.trim().length > 0)
+
 const partitionedChildren = computed(() => {
-  const children = currentNode.value?.children ?? []
+  const node = currentNode.value
+  if (!node) {
+    return partitionArchivalAreaChildren([])
+  }
+
+  const candidates = isSearchingFolderTree.value
+    ? collectArchivalAreaDescendantSearchHits(node, searchQuery.value)
+    : (node.children ?? [])
+
   const byDate = filterArchivalAreaChildrenByUploadedDate(
-    children,
+    candidates,
     filterDateFrom.value,
     filterDateTo.value,
   )
 
-  return partitionArchivalAreaChildren(filterArchivalAreaChildren(byDate, searchQuery.value))
+  return partitionArchivalAreaChildren(byDate)
 })
+
+function searchHitPathLabel(node: ArchivalFileTreeNode): string {
+  if (!isSearchingFolderTree.value || !currentNode.value) {
+    return ''
+  }
+
+  return archivalAreaRelativePathLabel(props.tree, currentNode.value.id, node.id)
+}
 
 const visibleChildrenCount = computed(() =>
   partitionedChildren.value.folders.length
@@ -578,7 +597,7 @@ function formatBytes(size?: number): string {
                 </h2>
                 <p class="truncate text-sm text-muted-foreground">
                   {{ archivalAreaNodeTypeLabel(currentNode!) }}
-                  · {{ visibleChildrenCount }} elementos en esta carpeta
+                  · {{ visibleChildrenCount }} {{ isSearchingFolderTree ? (visibleChildrenCount === 1 ? 'coincidencia' : 'coincidencias') : 'elementos en esta carpeta' }}
                 </p>
               </div>
               <Button
@@ -623,13 +642,13 @@ function formatBytes(size?: number): string {
                 <Icon name="i-lucide-search" class="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
                 <Input
                   v-model="searchQuery"
-                  placeholder="Buscar en esta carpeta..."
+                  placeholder="Buscar en esta carpeta y subcarpetas..."
                   class="pl-8"
                 />
               </div>
             </div>
             <p class="text-xs text-muted-foreground">
-              Fechas y búsqueda aplican solo a esta carpeta (fecha de carga del documento).
+              La búsqueda recorre esta carpeta y todas sus subcarpetas. Las fechas usan la fecha de carga del documento.
             </p>
           </div>
 
@@ -641,7 +660,9 @@ function formatBytes(size?: number): string {
                 && partitionedChildren.files.length === 0"
               class="flex min-h-[12rem] flex-col items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground"
             >
-              <span>No hay elementos en esta carpeta con los filtros actuales.</span>
+              <span>{{ isSearchingFolderTree
+                ? 'No hay coincidencias en esta carpeta ni en sus subcarpetas.'
+                : 'No hay elementos en esta carpeta con los filtros actuales.' }}</span>
               <Button
                 v-if="canCreateManualFolder"
                 type="button"
@@ -682,6 +703,12 @@ function formatBytes(size?: number): string {
                         <p class="mt-1 text-xs text-muted-foreground">
                           {{ archivalAreaNodeTypeLabel(folder) }}
                           <span v-if="folder.file_number"> · {{ folder.file_number }}</span>
+                        </p>
+                        <p
+                          v-if="searchHitPathLabel(folder)"
+                          class="mt-1 truncate text-xs text-muted-foreground"
+                        >
+                          {{ searchHitPathLabel(folder) }}
                         </p>
                         <div
                           v-if="archivalAreaNodeIsPublishedToLibrary(folder)"
@@ -742,6 +769,12 @@ function formatBytes(size?: number): string {
                         </p>
                         <p class="mt-1 text-xs text-muted-foreground">
                           {{ document.doc_document_type_name || 'Documento' }}
+                        </p>
+                        <p
+                          v-if="searchHitPathLabel(document)"
+                          class="mt-1 truncate text-xs text-muted-foreground"
+                        >
+                          {{ searchHitPathLabel(document) }}
                         </p>
                         <div class="mt-2 flex flex-wrap gap-1">
                           <Badge v-if="document.is_reference" variant="secondary" class="text-xs">

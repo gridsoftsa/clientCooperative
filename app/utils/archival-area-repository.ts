@@ -250,6 +250,28 @@ export function filterArchivalAreaTreeToFoldersWithDocuments(
   }
 }
 
+export function archivalAreaNodeMatchesSearch(
+  node: ArchivalFileTreeNode,
+  query: string,
+): boolean {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) {
+    return true
+  }
+
+  const haystack = [
+    node.name,
+    node.file_number,
+    node.status_label,
+    node.doc_document_type_name,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+
+  return haystack.includes(normalized)
+}
+
 export function filterArchivalAreaChildren(
   children: ArchivalFileTreeNode[],
   query: string,
@@ -259,19 +281,59 @@ export function filterArchivalAreaChildren(
     return children
   }
 
-  return children.filter((child) => {
-    const haystack = [
-      child.name,
-      child.file_number,
-      child.status_label,
-      child.doc_document_type_name,
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
+  return children.filter(child => archivalAreaNodeMatchesSearch(child, query))
+}
 
-    return haystack.includes(normalized)
-  })
+/**
+ * Recorre la carpeta actual y todas sus subcarpetas.
+ * No incluye el nodo raíz de la búsqueda.
+ */
+export function collectArchivalAreaDescendantSearchHits(
+  node: ArchivalFileTreeNode,
+  query: string,
+): ArchivalFileTreeNode[] {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) {
+    return node.children ?? []
+  }
+
+  const hits: ArchivalFileTreeNode[] = []
+
+  function walk(current: ArchivalFileTreeNode): void {
+    for (const child of current.children ?? []) {
+      if (archivalAreaNodeMatchesSearch(child, normalized)) {
+        hits.push(child)
+      }
+
+      walk(child)
+    }
+  }
+
+  walk(node)
+
+  return hits
+}
+
+export function archivalAreaRelativePathLabel(
+  root: ArchivalFileTreeNode | null,
+  fromId: string,
+  targetId: string,
+): string {
+  const path = findArchivalTreePath(root, targetId)
+  if (!path) {
+    return ''
+  }
+
+  const fromIndex = path.findIndex(item => item.id === fromId)
+  if (fromIndex < 0) {
+    return ''
+  }
+
+  return path
+    .slice(fromIndex + 1, -1)
+    .map(item => item.name)
+    .filter(Boolean)
+    .join(' / ')
 }
 
 function archivalAreaNodeUploadedIsoDate(node: ArchivalFileTreeNode): string | null {
