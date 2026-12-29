@@ -150,6 +150,14 @@ const eligibleNextPhaseLabel = computed(() => {
 
   return ARCHIVAL_PHASE_TARGET_LABELS[phase]
 })
+
+function formatArchivalDate(value?: string | null): string {
+  if (!value) {
+    return '—'
+  }
+
+  return value.slice(0, 10)
+}
 const consolidating = ref(false)
 
 function archivalTreeNodeMatchesQuery(node: ArchivalFileTreeNode, query: string): boolean {
@@ -694,15 +702,15 @@ onMounted(() => loadAll())
                   </div>
                   <div v-if="file.archival_management_ends_at">
                     <span class="text-muted-foreground">Fin gestión:</span>
-                    {{ file.archival_management_ends_at }}
+                    {{ formatArchivalDate(file.archival_management_ends_at) }}
                   </div>
                   <div v-if="file.archival_central_ends_at">
                     <span class="text-muted-foreground">Fin central:</span>
-                    {{ file.archival_central_ends_at }}
+                    {{ formatArchivalDate(file.archival_central_ends_at) }}
                   </div>
                   <div v-if="file.archival_historical_ends_at">
                     <span class="text-muted-foreground">Fin histórico:</span>
-                    {{ file.archival_historical_ends_at }}
+                    {{ formatArchivalDate(file.archival_historical_ends_at) }}
                   </div>
                   <p
                     v-if="file.transfer_blocked_reason"
