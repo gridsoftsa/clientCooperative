@@ -63,7 +63,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   'archivo': 'Archivo',
   'sucursales': 'Sucursales',
   'tasks': 'Tareas',
-  'tree': 'Organigrama',
+  'tree': 'Áreas productoras',
   'trd': 'TRD',
   'consult': 'Consulta',
   'sheet': 'Hoja',

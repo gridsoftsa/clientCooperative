@@ -274,7 +274,7 @@ onMounted(() => {
               <Label for="name_e">Nombre *</Label>
               <Input id="name_e" v-model="form.name" proper-name required class="h-11" placeholder="Ej: Dirección financiera" autocomplete="off" />
               <p class="text-xs text-muted-foreground">
-                Visible en organigrama y TRD.
+                Visible en áreas productoras y TRD.
               </p>
             </div>
             <div class="flex min-w-0 flex-col gap-1.5">

@@ -274,7 +274,7 @@ export const navMenu: NavMenu[] = [
             permission: 'estructura_org_ver',
           },
           {
-            title: 'Organigrama',
+            title: 'Áreas productoras',
             link: '/settings/organizational-structure/tree',
             permission: 'estructura_org_organigrama_ver',
             strictPermission: true,

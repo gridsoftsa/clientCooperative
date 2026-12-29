@@ -209,7 +209,7 @@ onMounted(() => {
             Nueva área / dependencia
           </h2>
           <p class="text-sm text-muted-foreground">
-            Elija la agencia y, si aplica, un área padre de esa sede. El nombre y el código se ven en el organigrama y la TRD.
+            Elija la agencia y, si aplica, un área padre de esa sede. El nombre y el código se ven en áreas productoras y la TRD.
           </p>
         </div>
         <PageBackButton to="/settings/organizational-structure/units" class="shrink-0">
@@ -288,7 +288,7 @@ onMounted(() => {
               autocomplete="off"
             />
             <p class="text-xs text-muted-foreground">
-              Visible en organigrama y TRD.
+              Visible en áreas productoras y TRD.
             </p>
           </div>
 

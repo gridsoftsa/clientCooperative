@@ -393,7 +393,7 @@ async function renderChart(): Promise<void> {
   catch (err) {
     chartReady.value = false
     console.error('[organigrama]', err)
-    toast.error('No se pudo renderizar el organigrama. Revise la consola del navegador (F12) para el detalle técnico.')
+    toast.error('No se pudieron renderizar las áreas productoras. Revise la consola del navegador (F12) para el detalle técnico.')
   }
 }
 
@@ -439,7 +439,7 @@ async function loadTree(): Promise<void> {
   }
   catch {
     tree.value = []
-    toast.error('No se pudo cargar el organigrama')
+    toast.error('No se pudieron cargar las áreas productoras')
   }
   finally {
     loading.value = false
@@ -505,12 +505,12 @@ onBeforeUnmount(() => {
             Directorio
           </PageBackButton>
           <h2 class="text-2xl font-bold tracking-tight">
-            Organigrama
+            Áreas productoras
           </h2>
           <p class="text-muted-foreground leading-relaxed">
             Solo elementos activos. La edición se realiza desde cada catálogo.
             <template v-if="isSuperAdmin">
-              Como super administrador puede acotar el organigrama a una agencia (sede operativa).
+              Como super administrador puede acotar las áreas productoras a una agencia (sede operativa).
             </template>
           </p>
         </div>
@@ -603,7 +603,7 @@ onBeforeUnmount(() => {
               class="org-chart-canvas w-full overflow-hidden rounded-md border bg-background h-[min(780px,calc(100dvh-14rem))] min-h-[520px]"
             />
             <p v-if="!chartReady" class="text-sm text-muted-foreground leading-relaxed">
-              Cargando visualización del organigrama...
+              Cargando visualización de las áreas productoras...
             </p>
             <p v-else class="text-xs text-muted-foreground leading-relaxed">
               Arrastre para moverse. Rueda del mouse para zoom. Al cargar se muestran agencia y áreas; pulse el botón del nodo para ver los cargos.
