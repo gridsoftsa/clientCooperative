@@ -450,40 +450,106 @@ onMounted(async () => {
                     />
                   </div>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
 
-                <div class="space-y-3 md:col-span-2">
-                  <Label for="org_staff_edit" class="leading-snug">
-                    Funcionario organizacional
-                    <span v-if="requiresOrgStaff">*</span>
-                    <span v-else class="font-normal text-muted-foreground">(opcional)</span>
-                  </Label>
-                  <p class="text-sm text-muted-foreground leading-relaxed">
-                    <template v-if="requiresOrgStaff">
-                      Obligatorio para roles de ventanilla, workflow y gestión documental.
-                    </template>
-                    <template v-else>
-                      Con roles solo de crédito puede dejarlo vacío y guardar. El vínculo se puede hacer después en estructura organizacional.
-                    </template>
-                  </p>
-                  <Multiselect
-                    id="org_staff_edit"
-                    v-model="form.org_staff_id"
-                    mode="single"
-                    :object="false"
-                    :options="staffSelectOptions"
-                    value-prop="value"
-                    label="label"
-                    :searchable="true"
-                    :can-clear="!requiresOrgStaff"
-                    placeholder="Seleccione funcionario…"
-                    no-options-text="Sin funcionarios disponibles"
-                    no-results-text="Sin coincidencias"
-                    class="multiselect-roles"
+          <Card>
+            <CardHeader class="gap-2">
+              <CardTitle class="leading-snug">Roles</CardTitle>
+              <CardDescription class="leading-relaxed">
+                Selecciona los roles que tendrá este usuario. Según el rol, el funcionario organizacional será obligatorio u opcional.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div class="space-y-2">
+                <Label class="leading-snug">Roles asignados</Label>
+                <Multiselect
+                  v-model="form.roles"
+                  mode="multiple"
+                  :object="false"
+                  :options="roleSelectOptions"
+                  value-prop="value"
+                  label="label"
+                  :searchable="true"
+                  :close-on-select="false"
+                  :hide-selected="false"
+                  placeholder="Seleccione…"
+                  no-options-text="No hay roles configurados"
+                  no-results-text="Sin coincidencias"
+                  :multiple-label="rolesMultipleLabel"
+                  class="multiselect-roles"
+                />
+                <p v-if="roles.length === 0" class="text-center py-4 text-sm text-muted-foreground">
+                  No hay roles disponibles
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card v-if="showAllowedSucursales">
+            <CardHeader class="gap-2">
+              <CardTitle class="leading-snug">Sucursales permitidas (admin)</CardTitle>
+              <CardDescription class="leading-relaxed">
+                Sucursales que este admin puede ver y gestionar
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div class="space-y-2">
+                <div v-for="s in sucursales" :key="s.id" class="flex items-center space-x-2">
+                  <Checkbox
+                    :id="`suc-${s.id}`"
+                    :checked="form.allowed_sucursal_ids.includes(s.id)"
+                    @update:checked="onAllowedSucursalChecked(s.id, $event)"
                   />
+                  <Label :for="`suc-${s.id}`" class="font-normal cursor-pointer">
+                    {{ s.name }}{{ s.is_main ? ' (Principal)' : '' }}
+                  </Label>
                 </div>
               </div>
+            </CardContent>
+          </Card>
 
-              <div class="space-y-3 md:col-span-2 rounded-lg border p-4">
+          <SettingsAdminApplicationDomainsCard
+            v-if="showAdminApplicationDomains"
+            :domains="form.admin_application_domains"
+            @update:domains="form.admin_application_domains = $event"
+          />
+
+          <Card>
+            <CardContent class="space-y-6">
+              <div class="space-y-3">
+                <Label for="org_staff_edit" class="leading-snug">
+                  Funcionario organizacional
+                  <span v-if="requiresOrgStaff">*</span>
+                  <span v-else class="font-normal text-muted-foreground">(opcional)</span>
+                </Label>
+                <p class="text-sm text-muted-foreground leading-relaxed">
+                  <template v-if="requiresOrgStaff">
+                    Obligatorio para roles de ventanilla, workflow y gestión documental.
+                  </template>
+                  <template v-else>
+                    Con roles solo de crédito puede dejarlo vacío y guardar. El vínculo se puede hacer después en estructura organizacional.
+                  </template>
+                </p>
+                <Multiselect
+                  id="org_staff_edit"
+                  v-model="form.org_staff_id"
+                  mode="single"
+                  :object="false"
+                  :options="staffSelectOptions"
+                  value-prop="value"
+                  label="label"
+                  :searchable="true"
+                  :can-clear="!requiresOrgStaff"
+                  placeholder="Seleccione funcionario…"
+                  no-options-text="Sin funcionarios disponibles"
+                  no-results-text="Sin coincidencias"
+                  class="multiselect-roles"
+                />
+              </div>
+
+              <div class="space-y-3 rounded-lg border p-4">
                 <div class="space-y-1.5">
                   <Label for="account_status_edit" class="text-base leading-snug">Estado de la cuenta</Label>
                   <p class="text-sm text-muted-foreground leading-relaxed">
@@ -602,68 +668,6 @@ onMounted(async () => {
                 <Icon v-else name="i-lucide-mail" class="mr-2 h-4 w-4" />
                 Reenviar credenciales por correo
               </Button>
-            </CardContent>
-          </Card>
-
-          <Card v-if="showAllowedSucursales">
-            <CardHeader class="gap-2">
-              <CardTitle class="leading-snug">Sucursales permitidas (admin)</CardTitle>
-              <CardDescription class="leading-relaxed">
-                Sucursales que este admin puede ver y gestionar
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div class="space-y-2">
-                <div v-for="s in sucursales" :key="s.id" class="flex items-center space-x-2">
-                  <Checkbox
-                    :id="`suc-${s.id}`"
-                    :checked="form.allowed_sucursal_ids.includes(s.id)"
-                    @update:checked="onAllowedSucursalChecked(s.id, $event)"
-                  />
-                  <Label :for="`suc-${s.id}`" class="font-normal cursor-pointer">
-                    {{ s.name }}{{ s.is_main ? ' (Principal)' : '' }}
-                  </Label>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <SettingsAdminApplicationDomainsCard
-            v-if="showAdminApplicationDomains"
-            :domains="form.admin_application_domains"
-            @update:domains="form.admin_application_domains = $event"
-          />
-
-          <Card>
-            <CardHeader class="gap-2">
-              <CardTitle class="leading-snug">Roles</CardTitle>
-              <CardDescription class="leading-relaxed">
-                Selecciona los roles que tendrá este usuario
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div class="space-y-2">
-                <Label class="leading-snug">Roles asignados</Label>
-                <Multiselect
-                  v-model="form.roles"
-                  mode="multiple"
-                  :object="false"
-                  :options="roleSelectOptions"
-                  value-prop="value"
-                  label="label"
-                  :searchable="true"
-                  :close-on-select="false"
-                  :hide-selected="false"
-                  placeholder="Seleccione…"
-                  no-options-text="No hay roles configurados"
-                  no-results-text="Sin coincidencias"
-                  :multiple-label="rolesMultipleLabel"
-                  class="multiselect-roles"
-                />
-                <p v-if="roles.length === 0" class="text-center py-4 text-sm text-muted-foreground">
-                  No hay roles disponibles
-                </p>
-              </div>
             </CardContent>
           </Card>
 

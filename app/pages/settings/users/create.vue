@@ -404,11 +404,11 @@ function firstMissingField(): RequiredField | null {
     'name',
     'email',
     'sucursal_id',
+    'roles',
+    'admin_application_domains',
     'org_staff_id',
     'password',
     'password_confirmation',
-    'admin_application_domains',
-    'roles',
   ]
 
   return order.find(field => isFieldMissing(field)) ?? null
@@ -559,43 +559,132 @@ watch([form, selectedRole], () => {
                     />
                   </div>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
 
-                <div v-if="!fromStaffFlow" class="space-y-3 md:col-span-2">
-                  <Label for="org_staff" class="leading-snug">
-                    Funcionario organizacional
-                    <span v-if="requiresOrgStaff">*</span>
-                    <span v-else class="font-normal text-muted-foreground">(opcional)</span>
-                  </Label>
-                  <p class="text-sm text-muted-foreground leading-relaxed">
-                    <template v-if="requiresOrgStaff">
-                      Obligatorio para roles de ventanilla, workflow y gestión documental (debe existir en estructura organizacional).
-                    </template>
-                    <template v-else>
-                      Con roles solo de crédito puede crear la cuenta sin funcionario. El vínculo se puede hacer después en estructura organizacional.
-                    </template>
-                  </p>
-                  <Multiselect
-                    id="org_staff"
-                    v-model="form.org_staff_id"
-                    mode="single"
-                    :object="false"
-                    :options="staffSelectOptions"
-                    value-prop="value"
-                    label="label"
-                    :searchable="true"
-                    :can-clear="!requiresOrgStaff"
-                    placeholder="Seleccione funcionario…"
-                    no-options-text="No hay funcionarios sin usuario — cree uno en Configuración → Funcionarios"
-                    no-results-text="Sin coincidencias"
-                    :class="formMultiselectErrorClass('org_staff_id')"
-                  />
-                </div>
-                <p v-else class="md:col-span-2 text-sm text-muted-foreground leading-relaxed rounded-lg border border-dashed px-4 py-3">
-                  El vínculo con el funcionario se completará al guardar el alta en estructura organizacional.
-                </p>
+          <Card>
+            <CardHeader class="gap-2">
+              <CardTitle class="leading-snug">Roles</CardTitle>
+              <CardDescription class="leading-relaxed">
+                Selecciona los roles que tendrá este usuario. Según el rol, el funcionario organizacional será obligatorio u opcional.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div v-if="loading" class="flex items-center justify-center py-8">
+                <Icon name="i-lucide-loader-2" class="h-6 w-6 animate-spin" />
               </div>
 
-              <div class="space-y-3 md:col-span-2 rounded-lg border p-4">
+              <div v-else class="space-y-3">
+                <Label class="leading-snug">Roles asignados</Label>
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div class="w-full min-w-0 max-w-md">
+                    <Multiselect
+                      id="user_roles"
+                      v-model="selectedRole"
+                      mode="single"
+                      :object="false"
+                      :options="roleSelectOptions"
+                      value-prop="value"
+                      label="label"
+                      :searchable="true"
+                      :close-on-select="true"
+                      placeholder="Seleccione…"
+                      no-options-text="No hay roles configurados"
+                      no-results-text="Sin coincidencias"
+                      :class="formMultiselectErrorClass('roles')"
+                    />
+                  </div>
+                  <PermissionGate permission="roles_crear">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      class="shrink-0"
+                      @click="saveDraftAndGoCreateRole"
+                    >
+                      <Icon name="i-lucide-plus" class="mr-2 h-4 w-4" />
+                      Crear rol
+                    </Button>
+                  </PermissionGate>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card v-if="showAllowedSucursales">
+            <CardHeader class="gap-2">
+              <CardTitle class="leading-snug">Sucursales permitidas (admin)</CardTitle>
+              <CardDescription class="leading-relaxed">
+                Sucursales que este admin puede ver y gestionar
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Multiselect
+                v-model="form.allowed_sucursal_ids"
+                mode="multiple"
+                :object="false"
+                :options="sucursalSelectOptions"
+                value-prop="value"
+                label="label"
+                :searchable="true"
+                :close-on-select="false"
+                :hide-selected="false"
+                placeholder="Seleccione sucursales permitidas"
+                no-options-text="No hay sucursales configuradas"
+                no-results-text="Sin coincidencias"
+                class="multiselect-roles"
+              />
+            </CardContent>
+          </Card>
+
+          <div
+            v-if="showAdminApplicationDomains"
+            id="admin_application_domains"
+            :class="submitAttempted && isFieldMissing('admin_application_domains') ? 'rounded-xl ring-2 ring-destructive/40' : undefined"
+          >
+            <SettingsAdminApplicationDomainsCard
+              :domains="form.admin_application_domains"
+              @update:domains="form.admin_application_domains = $event"
+            />
+          </div>
+
+          <Card>
+            <CardContent class="space-y-6">
+              <div v-if="!fromStaffFlow" class="space-y-3">
+                <Label for="org_staff" class="leading-snug">
+                  Funcionario organizacional
+                  <span v-if="requiresOrgStaff">*</span>
+                  <span v-else class="font-normal text-muted-foreground">(opcional)</span>
+                </Label>
+                <p class="text-sm text-muted-foreground leading-relaxed">
+                  <template v-if="requiresOrgStaff">
+                    Obligatorio para roles de ventanilla, workflow y gestión documental (debe existir en estructura organizacional).
+                  </template>
+                  <template v-else>
+                    Con roles solo de crédito puede crear la cuenta sin funcionario. El vínculo se puede hacer después en estructura organizacional.
+                  </template>
+                </p>
+                <Multiselect
+                  id="org_staff"
+                  v-model="form.org_staff_id"
+                  mode="single"
+                  :object="false"
+                  :options="staffSelectOptions"
+                  value-prop="value"
+                  label="label"
+                  :searchable="true"
+                  :can-clear="!requiresOrgStaff"
+                  placeholder="Seleccione funcionario…"
+                  no-options-text="No hay funcionarios sin usuario — cree uno en Configuración → Funcionarios"
+                  no-results-text="Sin coincidencias"
+                  :class="formMultiselectErrorClass('org_staff_id')"
+                />
+              </div>
+              <p v-else class="text-sm text-muted-foreground leading-relaxed rounded-lg border border-dashed px-4 py-3">
+                El vínculo con el funcionario se completará al guardar el alta en estructura organizacional.
+              </p>
+
+              <div class="space-y-3 rounded-lg border p-4">
                 <div class="space-y-1.5">
                   <Label for="account_status_create" class="text-base leading-snug">Estado de la cuenta</Label>
                   <p class="text-sm text-muted-foreground leading-relaxed">
@@ -663,91 +752,6 @@ watch([form, selectedRole], () => {
                   <Label for="send_welcome_email" class="text-sm font-normal leading-snug">
                     Enviar credenciales por correo al usuario
                   </Label>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card v-if="showAllowedSucursales">
-            <CardHeader class="gap-2">
-              <CardTitle class="leading-snug">Sucursales permitidas (admin)</CardTitle>
-              <CardDescription class="leading-relaxed">
-                Sucursales que este admin puede ver y gestionar
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Multiselect
-                v-model="form.allowed_sucursal_ids"
-                mode="multiple"
-                :object="false"
-                :options="sucursalSelectOptions"
-                value-prop="value"
-                label="label"
-                :searchable="true"
-                :close-on-select="false"
-                :hide-selected="false"
-                placeholder="Seleccione sucursales permitidas"
-                no-options-text="No hay sucursales configuradas"
-                no-results-text="Sin coincidencias"
-                class="multiselect-roles"
-              />
-            </CardContent>
-          </Card>
-
-          <div
-            v-if="showAdminApplicationDomains"
-            id="admin_application_domains"
-            :class="submitAttempted && isFieldMissing('admin_application_domains') ? 'rounded-xl ring-2 ring-destructive/40' : undefined"
-          >
-            <SettingsAdminApplicationDomainsCard
-              :domains="form.admin_application_domains"
-              @update:domains="form.admin_application_domains = $event"
-            />
-          </div>
-
-          <Card>
-            <CardHeader class="gap-2">
-              <CardTitle class="leading-snug">Roles</CardTitle>
-              <CardDescription class="leading-relaxed">
-                Selecciona los roles que tendrá este usuario
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div v-if="loading" class="flex items-center justify-center py-8">
-                <Icon name="i-lucide-loader-2" class="h-6 w-6 animate-spin" />
-              </div>
-
-              <div v-else class="space-y-3">
-                <Label class="leading-snug">Roles asignados</Label>
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <div class="w-full min-w-0 max-w-md">
-                    <Multiselect
-                      id="user_roles"
-                      v-model="selectedRole"
-                      mode="single"
-                      :object="false"
-                      :options="roleSelectOptions"
-                      value-prop="value"
-                      label="label"
-                      :searchable="true"
-                      :close-on-select="true"
-                      placeholder="Seleccione…"
-                      no-options-text="No hay roles configurados"
-                      no-results-text="Sin coincidencias"
-                      :class="formMultiselectErrorClass('roles')"
-                    />
-                  </div>
-                  <PermissionGate permission="roles_crear">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      class="shrink-0"
-                      @click="saveDraftAndGoCreateRole"
-                    >
-                      <Icon name="i-lucide-plus" class="mr-2 h-4 w-4" />
-                      Crear rol
-                    </Button>
-                  </PermissionGate>
                 </div>
               </div>
             </CardContent>
