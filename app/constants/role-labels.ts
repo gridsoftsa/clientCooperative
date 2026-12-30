@@ -12,10 +12,13 @@ const ROLE_DISPLAY_LABELS: Record<string, string> = {
   director_agencia: 'Director de agencia',
   director_credito: 'Director de crédito',
   gestor_documental: 'Gestor documental',
-  director_area: 'Director de área',
-  jefe_area: 'Director de área',
-  gd_encargado_ventanilla: 'Encargado de ventanilla',
-  gd_auxiliar_area: 'Auxiliar de área',
+  director_area: 'Aprobador de área',
+  jefe_area: 'Aprobador de área',
+  gd_encargado_ventanilla: 'Operador de ventanilla',
+  gd_auxiliar_area: 'Productor documental',
+  administrador_usuarios: 'Administrador de usuarios',
+  lector: 'Lector',
+  auditor: 'Auditor',
 }
 
 export function roleAssignedUserLabel(user: { name: string, full_name?: string | null }): string {

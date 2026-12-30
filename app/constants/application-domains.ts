@@ -81,6 +81,9 @@ export const ROLE_APPLICATION_DOMAINS: Record<string, ApplicationDomain[]> = {
   jefe_area: ['gestion_documental'],
   gd_encargado_ventanilla: ['gestion_documental'],
   gd_auxiliar_area: ['gestion_documental'],
+  administrador_usuarios: ['gestion_documental'],
+  lector: ['gestion_documental'],
+  auditor: ['gestion_documental'],
 }
 
 export function getRoleApplicationDomains(roleName: string): ApplicationDomain[] {
