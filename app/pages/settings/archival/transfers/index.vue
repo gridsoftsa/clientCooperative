@@ -117,7 +117,7 @@ onMounted(load)
           </h2>
           <p class="max-w-2xl text-sm text-muted-foreground">
             Transferencia primaria y secundaria de expedientes: inventario, aprobación y ejecución.
-            El PDF es instrumento de control interno; se radica en la TRD del área y no se publica en biblioteca.
+            El PDF es instrumento de control interno; se radica en la ubicación TRD única y no se publica en biblioteca.
             Un usuario solo elabora actas del área que tiene designada (admin y superadmin ven todas).
           </p>
         </div>

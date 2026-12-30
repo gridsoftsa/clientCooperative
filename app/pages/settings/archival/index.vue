@@ -131,7 +131,7 @@ const router = useRouter()
               Actas de transferencia
             </CardTitle>
             <CardDescription class="leading-relaxed">
-              Transferencia primaria y secundaria de expedientes. Configure serie/subserie/tipo del PDF por área;
+              Transferencia primaria y secundaria de expedientes. Configure una sola serie, subserie y tipo para el PDF de todas las actas;
               cada usuario solo elabora actas de su área designada.
             </CardDescription>
           </CardHeader>

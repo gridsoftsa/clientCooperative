@@ -241,15 +241,12 @@ export function useArchivalLifecycleApi() {
     return res.data ?? []
   }
 
-  async function fetchTransferActTrdSettings(orgUnitId?: number) {
-    const res = await $api<{ data: ArchivalTransferActTrdSettingRow[] }>('/archival/transfer-acts/trd-settings', {
-      query: orgUnitId ? { org_unit_id: orgUnitId } : undefined,
-    })
+  async function fetchTransferActTrdSettings() {
+    const res = await $api<{ data: ArchivalTransferActTrdSettingRow[] }>('/archival/transfer-acts/trd-settings')
     return res.data ?? []
   }
 
   async function saveTransferActTrdSetting(body: {
-    org_unit_id: number
     doc_series_id: number
     doc_subseries_id: number
     doc_document_type_id: number
@@ -260,9 +257,9 @@ export function useArchivalLifecycleApi() {
     )
   }
 
-  async function deleteTransferActTrdSetting(orgUnitId: number) {
+  async function deleteTransferActTrdSetting() {
     return await $api<{ message?: string }>(
-      `/archival/transfer-acts/trd-settings/${orgUnitId}`,
+      '/archival/transfer-acts/trd-settings',
       { method: 'DELETE' },
     )
   }

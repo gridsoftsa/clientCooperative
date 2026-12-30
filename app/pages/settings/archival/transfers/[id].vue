@@ -640,7 +640,7 @@ onMounted(load)
                 </p>
               </template>
               <p v-else class="text-muted-foreground">
-                Esta acta no tiene clasificación TRD capturada. Configure la ubicación del área en
+                Esta acta no tiene clasificación TRD capturada. Configure la ubicación única en
                 <NuxtLink class="underline" to="/settings/archival/transfers/trd-filing">
                   Ubicación TRD del acta
                 </NuxtLink>.

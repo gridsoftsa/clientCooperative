@@ -75,9 +75,6 @@ const canConfigureTrd = computed(() =>
 
 const trdFilingPath = computed(() => {
   const query = new URLSearchParams()
-  if (props.orgUnitId != null) {
-    query.set('org_unit_id', String(props.orgUnitId))
-  }
   query.set('returnTo', `/expedientes/${props.fileId}`)
 
   return `/settings/archival/transfers/trd-filing?${query.toString()}`
@@ -119,12 +116,12 @@ watch(() => props.open, async (isOpen) => {
 
 async function loadTrdSetting() {
   missingTrdSetting.value = false
-  if (targetPhase.value === 'disposed' || props.orgUnitId == null) {
+  if (targetPhase.value === 'disposed') {
     return
   }
 
   try {
-    const rows = await lifecycleApi.fetchTransferActTrdSettings(props.orgUnitId)
+    const rows = await lifecycleApi.fetchTransferActTrdSettings()
     missingTrdSetting.value = rows.length === 0
   }
   catch {
@@ -273,7 +270,7 @@ async function handleSubmit() {
           class="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-950 dark:text-amber-100"
         >
           <p>
-            Esta área no tiene ubicación TRD del acta. Configure serie, subserie y tipo documental antes de generar el acta. El expediente permanece en la fase actual.
+            Falta la ubicación TRD única del acta. Configure serie, subserie y tipo documental antes de generar el acta. El expediente permanece en la fase actual.
           </p>
           <Button
             v-if="canConfigureTrd"
@@ -286,7 +283,7 @@ async function handleSubmit() {
             Configurar ubicación y volver
           </Button>
           <p v-else class="text-xs">
-            Solicite a quien administra la TRD que configure la ubicación del acta para esta área.
+            Solicite a quien administra la TRD que configure la ubicación única del acta.
           </p>
         </div>
 

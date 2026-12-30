@@ -36,9 +36,6 @@ const missingTrd = ref(false)
 
 const trdFilingPath = computed(() => {
   const query = new URLSearchParams()
-  if (orgUnitId.value != null) {
-    query.set('org_unit_id', String(orgUnitId.value))
-  }
   query.set('returnTo', route.fullPath)
 
   return `/settings/archival/transfers/trd-filing?${query.toString()}`
@@ -110,11 +107,8 @@ async function loadUnits() {
 async function loadTrdSetting() {
   trdLabel.value = null
   missingTrd.value = false
-  if (orgUnitId.value == null) {
-    return
-  }
 
-  const rows = await api.fetchTransferActTrdSettings(orgUnitId.value)
+  const rows = await api.fetchTransferActTrdSettings()
   const row = rows[0]
   if (!row) {
     missingTrd.value = true
@@ -344,7 +338,7 @@ onMounted(async () => {
             {{ editingActId ? 'Editar borrador de acta' : 'Nueva acta de transferencia' }}
           </h2>
           <p class="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            Solo puede elaborar actas del área que tiene designada. El PDF se radica en la ubicación TRD configurada para esa área.
+            Solo puede elaborar actas del área que tiene designada. El PDF se radica en la ubicación TRD única de las actas.
           </p>
         </div>
         <Button
