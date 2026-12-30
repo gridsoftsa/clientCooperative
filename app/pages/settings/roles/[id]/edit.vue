@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import { toast } from 'vue-sonner'
-import type { Role, Permission } from '~/types/role'
+import type { Permission, Role, RoleTemplate } from '~/types/role'
 import {
   permissionDomainsForEnabledModules,
   type ProductModule,
@@ -43,6 +43,8 @@ const formData = ref({
 
 const role = ref<Role | null>(null)
 const permissions = ref<Permission[]>([])
+const templates = ref<RoleTemplate[]>([])
+const selectedTemplateKeys = ref<string[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const savingPermissions = ref(false)
@@ -153,6 +155,74 @@ const fetchPermissions = async () => {
   }
 }
 
+const templateOptions = computed(() =>
+  templates.value.map(template => ({
+    value: template.key,
+    label: template.label,
+  })),
+)
+
+const selectedTemplates = computed(() =>
+  templates.value.filter(template => selectedTemplateKeys.value.includes(template.key)),
+)
+
+const fetchTemplates = async () => {
+  if (!canEdit.value) {
+    return
+  }
+
+  try {
+    const res = await $api<{ data: RoleTemplate[] }>('/roles/templates')
+    templates.value = res.data
+  } catch (error) {
+    console.error('Error al cargar plantillas:', error)
+  }
+}
+
+function applyRoleTemplatePermissions(keys: string[]) {
+  const uniqueKeys = [...new Set(keys.map(key => String(key)))]
+  if (uniqueKeys.length === 0) {
+    return
+  }
+
+  const allowed = new Set(permissions.value.map(permission => permission.name))
+  const merged = new Set(formData.value.permissions)
+  const labels: string[] = []
+
+  for (const key of uniqueKeys) {
+    const template = templates.value.find(item => item.key === key)
+    if (!template) {
+      continue
+    }
+    labels.push(template.label)
+    for (const permission of template.permissions) {
+      if (allowed.has(permission)) {
+        merged.add(permission)
+      }
+    }
+  }
+
+  if (labels.length === 0) {
+    return
+  }
+
+  formData.value.permissions = [...merged]
+  toast.success(
+    labels.length === 1
+      ? `Permisos añadidos desde «${labels[0]}»`
+      : `Permisos unidos desde ${labels.length} plantillas`,
+  )
+}
+
+function onRoleTemplatesPicked(keys: Array<string | number>) {
+  const next = keys.map(key => String(key))
+  const added = next.filter(key => !selectedTemplateKeys.value.includes(key))
+  selectedTemplateKeys.value = next
+  if (added.length > 0) {
+    applyRoleTemplatePermissions(added)
+  }
+}
+
 const handleSubmit = async () => {
   if (!canEdit.value) {
     return
@@ -183,7 +253,7 @@ const handleSubmit = async () => {
 }
 
 onMounted(async () => {
-  await Promise.all([fetchRole(), fetchPermissions()])
+  await Promise.all([fetchRole(), fetchPermissions(), fetchTemplates()])
   await nextTick()
   skipPermissionAutoSave.value = !canEdit.value
 })
@@ -248,6 +318,41 @@ onMounted(async () => {
                     />
                     <p v-if="['admin', 'user'].includes(role.name)" class="mt-1 text-sm text-muted-foreground">
                       Este es un rol del sistema y no se puede modificar su nombre
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card v-if="canEdit && templates.length > 0">
+                  <CardHeader>
+                    <CardTitle>Plantillas</CardTitle>
+                    <CardDescription>
+                      Añade los permisos de una o más plantillas, incluida Administrador. Los permisos que este rol ya tiene se conservan.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent class="space-y-2">
+                    <Label for="role-template">Plantilla (opcional)</Label>
+                    <ArchivalMultiMultiselect
+                      id="role-template"
+                      class="max-w-xl"
+                      :model-value="selectedTemplateKeys"
+                      :options="templateOptions"
+                      :coerce-number="false"
+                      placeholder="Buscar y seleccionar una o más plantillas…"
+                      no-options-text="No hay plantillas"
+                      no-results-text="Sin coincidencias"
+                      @update:model-value="onRoleTemplatesPicked"
+                    />
+                    <ul
+                      v-if="selectedTemplates.length > 0"
+                      class="space-y-1 text-sm leading-relaxed text-muted-foreground"
+                    >
+                      <li v-for="template in selectedTemplates" :key="template.key">
+                        <span class="font-medium text-foreground">{{ template.label }}.</span>
+                        {{ template.description }}
+                      </li>
+                    </ul>
+                    <p v-else class="text-sm leading-relaxed text-muted-foreground">
+                      Al elegir Administrador se suman sus permisos. El nombre del rol no cambia.
                     </p>
                   </CardContent>
                 </Card>

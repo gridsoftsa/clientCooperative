@@ -112,16 +112,34 @@ export function defaultAdminApplicationDomains(
   return domains.length > 0 ? domains : ['creditos']
 }
 
+const ROLE_MANAGEMENT_PERMISSIONS = [
+  'roles_ver',
+  'roles_crear',
+  'roles_editar',
+  'roles_eliminar',
+  'usuarios_ver',
+  'usuarios_crear',
+  'usuarios_editar',
+] as const
+
 export function manageableDomainsFromAuthUser(
   roles: string[] | undefined,
   adminApplicationDomains: string[] | undefined,
+  permissions?: string[],
+  enabledModules?: ProductModule[],
 ): ApplicationDomain[] | null {
   if (roles?.includes('super_admin')) {
     return null
   }
 
   if (!roles?.includes('admin')) {
-    return []
+    if (!permissions?.some(permission => (ROLE_MANAGEMENT_PERMISSIONS as readonly string[]).includes(permission))) {
+      return []
+    }
+
+    const modules = enabledModules ?? (['creditos', 'gestion_documental'] as ProductModule[])
+
+    return [...modules, 'sistema']
   }
 
   if (!adminApplicationDomains?.length) {
@@ -144,12 +162,21 @@ export function manageableDomainsFromAuthUser(
 export function canManageRoleByDomains(
   roleName: string,
   manageableDomains: ApplicationDomain[] | null,
+  actorRoles?: string[],
 ): boolean {
   if (manageableDomains === null) {
     return true
   }
 
   if (roleName === 'super_admin') {
+    return false
+  }
+
+  if (
+    roleName === 'admin'
+    && !actorRoles?.includes('admin')
+    && !actorRoles?.includes('super_admin')
+  ) {
     return false
   }
 

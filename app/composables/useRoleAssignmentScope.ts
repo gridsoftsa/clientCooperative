@@ -12,11 +12,13 @@ export function useRoleAssignmentScope() {
     manageableDomainsFromAuthUser(
       user.value?.roles,
       user.value?.admin_application_domains,
+      user.value?.permissions,
+      user.value?.enabled_modules,
     ),
   )
 
   function canAssignRole(roleName: string): boolean {
-    return canManageRoleByDomains(roleName, manageableDomains.value)
+    return canManageRoleByDomains(roleName, manageableDomains.value, user.value?.roles)
   }
 
   function filterAssignableRoles(roles: Role[]): Role[] {
