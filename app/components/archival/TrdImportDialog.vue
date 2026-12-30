@@ -16,6 +16,7 @@ interface TrdImportUnit {
   org_office_id: number
   is_document_producer: boolean
   trd_state: 'draft' | 'published' | null
+  has_draft: boolean
 }
 
 interface TrdImportPreview {
@@ -61,7 +62,6 @@ const selectedUnit = computed(() =>
 const unitOptions = computed(() => selectableUnits.value.map(unit => ({
   value: unit.id,
   label: unitLabel(unit),
-  disabled: unit.trd_state === 'published',
 })))
 
 const officeOptions = computed(() => props.preview.offices.map(office => ({
@@ -81,15 +81,6 @@ const primaryLabel = computed(() => {
   }
 
   return 'Importar'
-})
-
-const matchingUnit = computed(() => {
-  const id = props.preview.matching_org_unit_id
-  if (id == null) {
-    return null
-  }
-
-  return selectableUnits.value.find(unit => unit.id === id) ?? null
 })
 
 onMounted(() => {
@@ -113,7 +104,7 @@ function resetForm(data: TrdImportPreview) {
     ? null
     : data.org_units.find(unit => unit.id === data.matching_org_unit_id) ?? null
 
-  if (match && match.trd_state !== 'published') {
+  if (match) {
     areaMode.value = 'existing'
     selectedUnitId.value = match.id
     return
@@ -140,14 +131,37 @@ function onOfficePicked(value: string | number | null) {
 }
 
 function unitLabel(unit: TrdImportUnit): string {
-  const state = unit.trd_state === 'published'
-    ? ' · TRD publicada'
-    : unit.trd_state === 'draft'
-      ? ' · borrador'
-      : ''
+  if (unit.trd_state === 'published' && unit.has_draft) {
+    return `${unit.name} (${unit.code}) · TRD publicada, borrador`
+  }
 
-  return `${unit.name} (${unit.code})${state}`
+  if (unit.trd_state === 'published') {
+    return `${unit.name} (${unit.code}) · TRD publicada`
+  }
+
+  if (unit.trd_state === 'draft' || unit.has_draft) {
+    return `${unit.name} (${unit.code}) · borrador`
+  }
+
+  return `${unit.name} (${unit.code})`
 }
+
+const selectedImportHint = computed(() => {
+  const unit = selectedUnit.value
+  if (areaMode.value !== 'existing' || unit == null) {
+    return null
+  }
+
+  if (unit.has_draft) {
+    return `Se actualizará el borrador de «${unit.name}».`
+  }
+
+  if (unit.trd_state === 'published') {
+    return `El área «${unit.name}» (${unit.code}) ya tiene una TRD publicada. La importación creará una nueva versión en borrador para revisarla y publicarla.`
+  }
+
+  return null
+})
 
 function requestImport() {
   if (areaMode.value === 'create' && !confirmingCreate.value) {
@@ -156,11 +170,6 @@ function requestImport() {
       return
     }
     confirmingCreate.value = true
-    return
-  }
-
-  if (areaMode.value === 'existing' && selectedUnit.value?.trd_state === 'published') {
-    toast.error('Esa área ya tiene una TRD publicada. Elija otra o cree un área nueva.')
     return
   }
 
@@ -190,12 +199,16 @@ async function submitImport() {
       body.append('org_unit_id', String(selectedUnitId.value))
     }
 
-    const res = await $api<{ data: TrdTableRow, summary: { replaced_draft: boolean, org_unit_name: string, series_count: number, subseries_count: number, document_types_count: number } }>('/archival/trd-tables/import', {
+    const res = await $api<{ data: TrdTableRow, summary: { replaced_draft: boolean, created_new_version: boolean, version_number: number, org_unit_name: string, series_count: number, subseries_count: number, document_types_count: number } }>('/archival/trd-tables/import', {
       method: 'POST',
       body,
     })
     const summary = res.summary
-    const action = summary.replaced_draft ? 'Se actualizó el borrador' : 'Se creó la TRD en borrador'
+    const action = summary.replaced_draft
+      ? 'Se actualizó el borrador'
+      : summary.created_new_version
+        ? `Se creó la versión ${summary.version_number} en borrador`
+        : 'Se creó la TRD en borrador'
     toast.success(`${action} en ${summary.org_unit_name}`, {
       description: `${summary.series_count} series, ${summary.subseries_count} subseries y ${summary.document_types_count} tipos documentales.`,
     })
@@ -229,8 +242,8 @@ async function submitImport() {
           </p>
         </div>
 
-        <p v-if="matchingUnit?.trd_state === 'published'" class="text-sm text-muted-foreground">
-          El área «{{ matchingUnit.name }}» ({{ matchingUnit.code }}) ya tiene una TRD publicada. Seleccione otra área o cree una con un código distinto.
+        <p v-if="selectedImportHint" class="text-sm text-muted-foreground">
+          {{ selectedImportHint }}
         </p>
 
         <RadioGroup :model-value="areaMode" @update:model-value="onAreaMode">
