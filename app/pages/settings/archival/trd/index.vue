@@ -47,6 +47,7 @@ interface TrdImportPreview {
     org_office_id: number
     is_document_producer: boolean
     trd_state: 'draft' | 'published' | null
+    has_draft: boolean
   }>
 }
 
