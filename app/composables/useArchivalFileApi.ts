@@ -488,6 +488,7 @@ export function useArchivalFileApi() {
   async function transferFile(id: number, payload: {
     target_phase: ArchivalPhaseTarget
     reason?: string | null
+    exceptional?: boolean
     document_selection_decisions?: Array<{ archival_file_document_id: number, decision: 'conservation' | 'elimination' }>
   }) {
     const res = await api<{

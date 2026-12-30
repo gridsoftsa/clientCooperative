@@ -32,6 +32,7 @@ const loadingDocuments = ref(false)
 const missingTrdSetting = ref(false)
 const targetPhase = ref<ArchivalPhaseTarget>('central')
 const reason = ref('')
+const exceptional = ref(false)
 const selectionDocuments = ref<ArchivalTransferDocumentSelectionRow[]>([])
 const selectionDecisions = ref<Record<number, ArchivalDocumentSelectionDecision>>({})
 
@@ -82,11 +83,18 @@ const trdFilingPath = computed(() => {
   return `/settings/archival/transfers/trd-filing?${query.toString()}`
 })
 
+const retentionPending = computed(() => props.canTransferToNextPhase === false)
+
+const missingExceptionalReason = computed(() =>
+  exceptional.value && reason.value.trim() === '',
+)
+
 const isSubmitDisabled = computed(() =>
   saving.value
   || loadingDocuments.value
   || !props.eligibleNextPhase
-  || props.canTransferToNextPhase === false
+  || (retentionPending.value && !exceptional.value)
+  || missingExceptionalReason.value
   || missingSelection.value
   || (!isDisposition.value && missingTrdSetting.value),
 )
@@ -96,6 +104,7 @@ watch(() => props.open, async (isOpen) => {
     selectionDocuments.value = []
     selectionDecisions.value = {}
     missingTrdSetting.value = false
+    exceptional.value = false
     return
   }
 
@@ -104,6 +113,7 @@ watch(() => props.open, async (isOpen) => {
     ?? inferPhaseFromAlert(props.alertType)
     ?? 'central'
   reason.value = defaultReason(props.alertType)
+  exceptional.value = false
   await Promise.all([loadSelectionDocuments(), loadTrdSetting()])
 })
 
@@ -209,6 +219,7 @@ async function handleSubmit() {
     const res = await archivalApi.transferFile(props.fileId, {
       target_phase: targetPhase.value,
       reason: reason.value.trim() || null,
+      exceptional: exceptional.value || undefined,
       document_selection_decisions: pendingSelection.value.map(document => ({
         archival_file_document_id: document.id,
         decision: selectionDecisions.value[document.id],
@@ -281,9 +292,22 @@ async function handleSubmit() {
 
         <div
           v-if="formattedTransferBlockedReason"
-          class="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100"
+          class="space-y-3 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100"
         >
-          {{ formattedTransferBlockedReason }}
+          <p>{{ formattedTransferBlockedReason }}</p>
+          <label class="flex items-start gap-2 text-foreground">
+            <Checkbox
+              bare
+              :checked="exceptional"
+              @update:checked="exceptional = $event === true"
+            />
+            <span>
+              Transferencia fortuita
+              <span class="mt-0.5 block text-xs text-muted-foreground">
+                Permite generar el acta antes de vencer la retención. El motivo es obligatorio.
+              </span>
+            </span>
+          </label>
         </div>
 
         <div
@@ -324,12 +348,12 @@ async function handleSubmit() {
         />
 
         <div class="space-y-2">
-          <Label for="transfer-reason">Motivo (opcional)</Label>
+          <Label for="transfer-reason">{{ exceptional ? 'Motivo de la transferencia fortuita' : 'Motivo (opcional)' }}</Label>
           <Textarea
             id="transfer-reason"
             v-model="reason"
             rows="3"
-            placeholder="Motivo de la transferencia"
+            :placeholder="exceptional ? 'Explique el caso fortuito' : 'Motivo de la transferencia'"
           />
         </div>
       </div>
